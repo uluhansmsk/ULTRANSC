@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.9.0
 
 - Added course word lists in `config/vocabulary/`, chosen by the recording's name or with `--course`.
 - A course list can set its language with a line such as `language: it`, so one batch can mix languages.
