@@ -123,7 +123,7 @@ class PythonPortTests(unittest.TestCase):
         self.assertTrue((app.paths.done / "Lecture File.mp4").exists())
         jobs = list(app.paths.workspace.glob("Lecture_File_*"))
         self.assertEqual(len(jobs), 1)
-        self.assertTrue((jobs[0] / "raw_input").exists())
+        self.assertTrue((jobs[0] / "source.mp4").samefile(app.paths.done / "Lecture File.mp4"))
         self.assertTrue((jobs[0] / "transcript.txt").exists())
         self.assertTrue((jobs[0] / "transcript.json").exists())
         self.assertTrue((jobs[0] / "transcript.srt").exists())

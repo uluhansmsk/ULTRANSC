@@ -69,6 +69,8 @@ def main() -> int:
         assert (root / "queue/done/talk.wav").is_file(), done.stdout
         assert list((root / "workspace").glob("talk_*/transcript.txt")), done.stdout
         assert (root / "config/default.conf").is_file()
+        opened = run("ultransc", "open", "--no-browser")
+        assert opened.returncode == 0 and (root / "library/index.html").is_file(), opened.stdout
         after = run("ultransc-check")
         assert after.returncode == 0, after.stdout
         assert not list(cwd.iterdir()), "nothing should be written to the current folder"
