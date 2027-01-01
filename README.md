@@ -127,6 +127,30 @@ ultransc --watch
 
 Drop audio or video into `queue/incoming/` and it is transcribed once it has finished copying. macOS shows a notification after each batch. Press Ctrl-C to stop.
 
+## Course Vocabulary
+
+Give Whisper the names and terms it keeps getting wrong. Put one per line in a text file named after the course:
+
+```text
+config/vocabulary/circuits.txt
+
+Karnaugh map
+Tellegen
+Thevenin
+```
+
+The list is used when the recording's name contains the course name, such as `Circuits 07.m4a`. For recordings with other names, choose it yourself:
+
+```bash
+ultransc --course circuits
+```
+
+Words in `config/vocabulary/general.txt` are used for every lecture. Whisper has room for about 500 characters, so list the most important terms first.
+
+## Languages
+
+Set `LANGUAGE=it` in `config/default.conf` for Italian, or any other Whisper language code. Languages other than English use a compressed Whisper Turbo model.
+
 ## Repeated Text
 
 Whisper can get stuck repeating one line, or write no words at all. ULTRANSC checks for this after each lecture and retries once. To find older transcripts with the problem:
@@ -185,7 +209,7 @@ TARGET_LOUDNESS="-18"
 WHISPER_ARGS='--prompt "course lecture"'
 ```
 
-With `MODEL=auto`, English uses an English-only model and every other `LANGUAGE` uses a multilingual one. If no installed model fits, ULTRANSC downloads one (about 1.5 GB).
+With `MODEL=auto`, English uses an English-only model and every other `LANGUAGE` uses a multilingual one. If no installed model fits, ULTRANSC downloads one: about 1.5 GB for English, 574 MB for other languages.
 
 URL defaults are intentionally conservative:
 

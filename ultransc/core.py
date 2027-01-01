@@ -15,12 +15,15 @@ import time
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
-from typing import Dict, List, Optional, Set
+from typing import Dict, List, Optional, Set, Tuple
 from urllib.request import urlretrieve
 
 from .home import DEFAULT_CONFIG
 from .transcripts import clock, find_loops, has_words, read_lines, repeated_ms
+from .vocabulary import GENERAL, TEMPLATE, load_vocabulary
 
+# Compressed Whisper large-v3-turbo: 574 MB, and it understands about 100 languages.
+MULTILINGUAL_MODEL = "ggml-large-v3-turbo-q5_0.bin"
 VAD_MODEL = "ggml-silero-v6.2.0.bin"
 VAD_MODEL_URL = f"https://huggingface.co/ggml-org/whisper-vad/resolve/main/{VAD_MODEL}"
 VAD_MODEL_SHA256 = "2aa269b785eeb53a82983a20501ddf7c1d9c48e33ab63a41391ac6c9f7fb6987"
@@ -105,6 +108,21 @@ def _is_english_only_model(name: str) -> bool:
     return ".en." in name or ".en-" in name
 
 
+def _take_prompt(args: List[str]) -> Tuple[List[str], str]:
+    """Split a --prompt out of WHISPER_ARGS so it can share the context settings."""
+    rest: List[str] = []
+    prompt = ""
+    index = 0
+    while index < len(args):
+        if args[index] == "--prompt" and index + 1 < len(args):
+            prompt = args[index + 1]
+            index += 2
+            continue
+        rest.append(args[index])
+        index += 1
+    return rest, prompt
+
+
 def _is_queue_artifact(path: Path) -> bool:
     return path.name.startswith(".") or path.name.endswith((".part", ".ytdl", ".temp", ".tmp"))
 
@@ -174,6 +192,10 @@ class Paths:
         return self.root / "config"
 
     @property
+    def vocabulary_dir(self) -> Path:
+        return self.config_dir / "vocabulary"
+
+    @property
     def model_json(self) -> Path:
         return self.models / "list.json"
 
@@ -215,6 +237,8 @@ class App:
         self.only_files: Optional[Set[str]] = None
         self.batch_position = ""
         self.current_name = ""
+        self.course: Optional[str] = None
+        self.vocabulary_prompt = ""
         self._init_defaults()
 
     def _cfg(self, key: str, default: str) -> str:
@@ -251,7 +275,7 @@ class App:
         self.ytdlp_format = self._cfg("YTDLP_FORMAT", "bestaudio")
         self.ytdlp_extra_args = self._cfg("YTDLP_EXTRA_ARGS", "--extractor-args youtube:skip=dash")
         self.ytdlp_max_filesize = self._cfg("YTDLP_MAX_FILESIZE", "")
-        auto_model = "ggml-medium.en.bin" if _is_english(self.language) else "ggml-medium.bin"
+        auto_model = "ggml-medium.en.bin" if _is_english(self.language) else MULTILINGUAL_MODEL
         self.default_model = auto_model if model == "auto" else model
 
     def init_folders(self) -> None:
@@ -269,6 +293,10 @@ class App:
             path.mkdir(parents=True, exist_ok=True)
         if not self.paths.config_file.exists():
             shutil.copyfile(DEFAULT_CONFIG, self.paths.config_file)
+        general_words = self.paths.vocabulary_dir / f"{GENERAL}.txt"
+        if not self.paths.vocabulary_dir.exists():
+            self.paths.vocabulary_dir.mkdir()
+            general_words.write_text(TEMPLATE, encoding="utf-8")
         self.paths.links.touch(exist_ok=True)
         self.paths.system_log.touch(exist_ok=True)
         self.paths.error_log.touch(exist_ok=True)
@@ -530,7 +558,8 @@ class App:
             raise SystemExit(1)
         preferred = ["ggml-small.en.bin", "ggml-small.bin"]
         if self.ram_gb >= 6:
-            preferred = ["ggml-medium.en.bin", "ggml-medium.bin", *preferred]
+            turbo = [MULTILINGUAL_MODEL, "ggml-large-v3-turbo-q8_0.bin", "ggml-large-v3-turbo.bin"]
+            preferred = ["ggml-medium.en.bin", *turbo, "ggml-medium.bin", *preferred]
         return next((name for name in preferred if name in models), models[0])
 
     def init_model(self) -> None:
@@ -596,11 +625,10 @@ class App:
         skip_silence = self.skip_silence == "true" or (self.skip_silence == "auto" and self.careful)
         if "--vad" in self.whisper_flags and skip_silence and vad_model.exists():
             preset_args += ["--vad", "--vad-model", str(vad_model)]
-        if "--max-context" in self.whisper_flags and (self.careful or self.carry_context != "true"):
-            preset_args += ["--max-context", "0"]
+        extra_args, own_prompt = _take_prompt(shlex.split(self.whisper_args) if self.whisper_args else [])
+        preset_args += self._context_args(", ".join(text for text in (self.vocabulary_prompt, own_prompt) if text))
         if "--print-progress" in self.whisper_flags:
             preset_args.append("--print-progress")
-        extra_args = shlex.split(self.whisper_args) if self.whisper_args else []
         metal_args = ["--metal"] if self.metal_supported else []
         args = [
             self.whisper_bin,
@@ -620,6 +648,23 @@ class App:
             str(out),
         ]
         return self._run_with_progress(args, timeout=max(7200, self.media_duration * 4)) == 0
+
+    def _context_args(self, prompt: str) -> List[str]:
+        """Decide how much earlier text Whisper sees.
+
+        Earlier output makes it repeat itself, so it gets none by default. A prompt
+        lives in the same space, so leave just enough room for that and ask Whisper
+        to keep it for the whole lecture instead of only the first 30 seconds.
+        """
+        limited = "--max-context" in self.whisper_flags
+        if not prompt or self.careful:
+            return ["--max-context", "0"] if limited and (self.careful or self.carry_context != "true") else []
+        args = ["--prompt", prompt]
+        if "--carry-initial-prompt" in self.whisper_flags:
+            args.append("--carry-initial-prompt")
+        if limited and self.carry_context != "true":
+            args += ["--max-context", str(min(224, max(24, len(prompt) // 3 + 8)))]
+        return args
 
     def _run_with_progress(self, args: List[str], timeout: int) -> int:
         """Run Whisper, keep its output in logs/whisper.log and show how far it is."""
@@ -773,6 +818,12 @@ class App:
             self.log_error(f"Low disk (<{self.min_free_disk_mb}MB). Aborting batch.")
             raise SystemExit(1)
 
+        words = load_vocabulary(self.paths.vocabulary_dir, Path(base).stem, self.course)
+        self.vocabulary_prompt = words.prompt
+        if words.terms:
+            self.log(f"Using {len(words.terms)} vocabulary word(s){f' for {words.course}' if words.course else ''}")
+        if words.dropped:
+            self.log(f"{words.dropped} vocabulary word(s) did not fit. Put the most important ones first.")
         self.detail("Analyzing loudness...")
         mean_vol = self.get_mean_volume(proc_file) or self.target_loudness
         self.detail(f"Mean volume: {mean_vol} dB")
@@ -840,6 +891,7 @@ class App:
             "source_name": base,
             "language": self.language,
             "model": self.model,
+            "course": words.course,
             "duration_ms": duration * 1000,
         }
         (job_dir / "info.json").write_text(json.dumps(info, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -977,10 +1029,14 @@ def _truthy(value: Optional[str]) -> bool:
 
 
 def run_pipeline(
-    root: Optional[Path] = None, preflight: Optional[bool] = None, only_files: Optional[Set[str]] = None
+    root: Optional[Path] = None,
+    preflight: Optional[bool] = None,
+    only_files: Optional[Set[str]] = None,
+    course: Optional[str] = None,
 ) -> int:
     app = App(root)
     app.only_files = only_files
+    app.course = course
     app.init_folders()
     should_preflight = preflight
     if should_preflight is None:

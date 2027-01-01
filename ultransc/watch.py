@@ -40,7 +40,9 @@ def notify(message: str) -> None:
     subprocess.run(args, check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
-def watch(root: Path, rounds: Optional[int] = None, interval: float = INTERVAL_SECONDS) -> int:
+def watch(
+    root: Path, rounds: Optional[int] = None, interval: float = INTERVAL_SECONDS, course: Optional[str] = None
+) -> int:
     app = App(root)
     app.init_folders()
     print(f"Watching {app.paths.incoming}. Drop audio or video there. Press Ctrl-C to stop.")
@@ -54,7 +56,7 @@ def watch(root: Path, rounds: Optional[int] = None, interval: float = INTERVAL_S
             # Links that failed stay in the file, so only act when it changes.
             if ready or (links and links != links_done):
                 try:
-                    failed = run_pipeline(root, preflight=False, only_files=ready)
+                    failed = run_pipeline(root, preflight=False, only_files=ready, course=course)
                 except SystemExit:
                     notify("Stopped watching because of a problem. See the terminal window.")
                     raise

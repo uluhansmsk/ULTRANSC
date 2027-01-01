@@ -7,6 +7,7 @@ from pathlib import Path
 from .commands import COMMANDS
 from .core import run_pipeline
 from .home import resolve_root
+from .vocabulary import courses
 from .watch import watch
 
 
@@ -30,16 +31,23 @@ def main(argv=None) -> int:
         default=None,
         help="Folder for config, queue, models, logs and workspace (default: ULTRANSC_HOME, the repo checkout, or ~/ULTRANSC).",
     )
+    parser.add_argument("--course", default=None, help="Use the word list config/vocabulary/COURSE.txt for this run.")
     preflight = parser.add_mutually_exclusive_group()
     preflight.add_argument("--preflight", action="store_true", help="Run preflight checks before processing.")
     preflight.add_argument("--no-preflight", action="store_true", help="Skip preflight even if config enables it.")
     args = parser.parse_args(argv)
+    root = args.root or resolve_root()
+    if args.course:
+        known = courses(root / "config" / "vocabulary")
+        if args.course not in known:
+            parser.error(f"no word list for {args.course!r}. Found: {', '.join(known) or 'none'}")
     if args.watch:
-        return watch((args.root or resolve_root()).expanduser().resolve())
+        return watch(root.expanduser().resolve(), course=args.course)
 
     preflight_value = None
     if args.preflight:
         preflight_value = True
     elif args.no_preflight:
         preflight_value = False
-    return run_pipeline(args.root or resolve_root(), preflight=preflight_value)
+    options = {"course": args.course} if args.course else {}
+    return run_pipeline(root, preflight=preflight_value, **options)

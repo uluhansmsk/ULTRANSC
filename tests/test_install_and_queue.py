@@ -101,8 +101,8 @@ class QueueTests(unittest.TestCase):
         (app.paths.models / "ggml-medium.en.bin").write_text("english", encoding="utf-8")
         with patch("ultransc.core.urlretrieve", side_effect=lambda url, path: Path(path).write_text("model")) as get:
             app.init_model()
-        self.assertTrue(get.call_args[0][0].endswith("/ggml-medium.bin"))
-        self.assertEqual(app.model, "ggml-medium.bin")
+        self.assertTrue(get.call_args[0][0].endswith("/ggml-large-v3-turbo-q5_0.bin"))
+        self.assertEqual(app.model, "ggml-large-v3-turbo-q5_0.bin")
 
     def test_english_still_uses_installed_english_model(self) -> None:
         app = self.app("LANGUAGE=en")
