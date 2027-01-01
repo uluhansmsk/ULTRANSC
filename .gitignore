@@ -10,6 +10,14 @@ __pycache__/
 .coverage
 htmlcov/
 
+# Swift / Xcode
+.build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+ios/ULTRANSCWorker/Vendor/whisper.cpp/
+ios/ULTRANSCWorker/Vendor/Frameworks/
+
 build/
 dist/
 *.egg-info/

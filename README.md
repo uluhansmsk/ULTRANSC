@@ -199,6 +199,10 @@ ULTRANSC_RUN_PREFLIGHT=1 python3 -m ultransc
 - `ultransc/legacy_transcribe.py`: Python version of the old one-shot URL helper
 - `tests/`: Python tests and compatibility launcher checks
 
+## iPad App
+
+An early iPad app for recording and on-device transcription lives in [`ios/ULTRANSCWorker`](ios/ULTRANSCWorker/README.md).
+
 ## Design Notes
 
 ULTRANSC is intentionally file-queue based instead of service-first. That keeps media local, makes interrupted work inspectable, and allows long lecture batches to be resumed without a database. The tradeoff is that queue directories and runtime logs are operational state, so they are ignored rather than committed.

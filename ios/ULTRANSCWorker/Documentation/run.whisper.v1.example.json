@@ -1,0 +1,47 @@
+{
+  "completed_at" : "2026-10-05T10:03:00Z",
+  "configuration" : {
+    "mode" : "whisper-small",
+    "vocabulary_count" : 0,
+    "whisper_backend" : "metal",
+    "whisper_model_id" : "small.en",
+    "whisper_vocabulary_prompt" : false
+  },
+  "device" : {
+    "low_power_mode" : false,
+    "model" : "iPad13,16",
+    "os" : "iPadOS 26.5.2"
+  },
+  "engine" : {
+    "id" : "whisper.cpp",
+    "version" : "v1.9.4"
+  },
+  "job_id" : "0199b061-7c00-7000-8000-000000000001",
+  "processing_ms" : 180000,
+  "real_time_factor" : 0.03543,
+  "run_id" : "0199b066-1000-7000-8000-000000000002",
+  "runtime" : {
+    "build_configuration" : "release",
+    "coreml_loaded" : false,
+    "coreml_requested" : false,
+    "metal_active" : true,
+    "metal_compiled" : true,
+    "model_bytes" : 487614201,
+    "model_id" : "small.en",
+    "model_sha256" : "c6138d6d58ecc8322097e0f987c32f1be8bb0a18532a3f88f734d1bbf9c41e5d",
+    "quantization" : "f16",
+    "requested_backend" : "metal",
+    "system_info" : "runtime value supplied by whisper.cpp"
+  },
+  "schema" : "ultransc.run",
+  "source_duration_ms" : 5081000,
+  "started_at" : "2026-10-05T10:00:00Z",
+  "status" : "completed",
+  "thermal" : {
+    "end" : "fair",
+    "peak" : "serious",
+    "start" : "nominal",
+    "transitions" : []
+  },
+  "version" : 1
+}

@@ -1,0 +1,35 @@
+{
+  "engine" : {
+    "id" : "apple-speech"
+  },
+  "job_id" : "01a10bef-6200-7ca2-abea-5c51abf0f30a",
+  "language" : "en-US",
+  "metrics" : {
+    "completed_at" : "2026-10-05T08:00:03Z",
+    "processing_ms" : 2000,
+    "started_at" : "2026-10-05T08:00:01Z"
+  },
+  "schema" : "ultransc.result",
+  "segments" : [
+    {
+      "end_ms" : 2500,
+      "index" : 0,
+      "start_ms" : 0,
+      "text" : "The Jacobian is evaluated here."
+    },
+    {
+      "end_ms" : 5000,
+      "index" : 1,
+      "start_ms" : 2500,
+      "text" : "Then compute the Hessian."
+    }
+  ],
+  "source" : {
+    "bytes" : 48234567,
+    "duration_ms" : 5000,
+    "file" : "source.m4a",
+    "sha256" : "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "status" : "completed",
+  "version" : 1
+}
