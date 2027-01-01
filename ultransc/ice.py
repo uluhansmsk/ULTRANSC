@@ -4,6 +4,8 @@ import re
 import sys
 from pathlib import Path
 
+from .home import resolve_root
+
 
 DEFAULT_BEFORE = 5
 DEFAULT_AFTER = 5
@@ -26,13 +28,13 @@ def main(argv=None, root=None) -> int:
     sep = argv.index("--")
     patterns = argv[:sep]
     keywords = argv[sep + 1 :]
-    root_path = Path(root).resolve() if root is not None else Path(__file__).resolve().parents[1]
+    root_path = Path(root).resolve() if root is not None else resolve_root()
     workspace = root_path / "workspace"
     block_dir = root_path / "blocks"
-    block_dir.mkdir(exist_ok=True)
     if not workspace.is_dir():
         print(f"ERROR: workspace/ not found in {root_path}")
         return 1
+    block_dir.mkdir(exist_ok=True)
     print("[INFO] Searching transcripts...")
     search_regex = ".*".join(patterns)
     matched_file = None

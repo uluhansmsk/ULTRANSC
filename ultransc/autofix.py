@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import os
-import shutil
-from pathlib import Path
+
+from .home import resolve_root
 
 
 def info(message: str) -> None:
@@ -10,7 +10,7 @@ def info(message: str) -> None:
 
 
 def main() -> int:
-    root = Path(__file__).resolve().parents[1]
+    root = resolve_root()
     info("Ensuring directories")
     for rel in (
         "queue/incoming",

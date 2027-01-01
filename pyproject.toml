@@ -38,6 +38,9 @@ Repository = "https://github.com/uluhansmsk/ULTRANSC"
 [tool.setuptools]
 packages = ["ultransc"]
 
+[tool.setuptools.package-data]
+ultransc = ["default.conf"]
+
 [tool.ruff]
 line-length = 120
 target-version = "py39"

@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+import argparse
 import os
 import platform
 import shutil
 from pathlib import Path
 
-from .core import _read_conf
+from . import __version__
+from .core import App, _read_conf
+from .home import resolve_root, source_checkout
 
 
 def _ok(message: str) -> None:
@@ -31,8 +34,14 @@ def _has_any(root: Path, candidates) -> str:
     return ""
 
 
-def main() -> int:
-    root = Path(__file__).resolve().parents[1]
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(description="Check that ULTRANSC is ready to run.")
+    parser.add_argument("--root", type=Path, default=None, help="Folder to check (default: see ultransc --help).")
+    args = parser.parse_args(argv)
+    root = (args.root or resolve_root()).expanduser().resolve()
+    if not root.is_dir():
+        _err(f"{root} does not exist yet. Run ultransc-setup to create it.")
+        return 1
     if os.environ.get("ULTRANSC_SKIP_PREFLIGHT", "0") != "1":
         from .preflight import main as preflight_main
 
@@ -40,7 +49,7 @@ def main() -> int:
             return 1
 
     print("================================================")
-    print("  ULTRANSC v0.7.0-beta1 Installation Validator")
+    print(f"  ULTRANSC v{__version__} Installation Validator")
     print("================================================")
     print()
 
@@ -67,15 +76,12 @@ def main() -> int:
 
     print()
     print("=== Checking ULTRANSC Structure ===")
-    for rel, required in (
-        ("pyproject.toml", True),
-        ("ultransc/core.py", True),
-        ("ultransc/ice.py", True),
-        ("ultransc/check_setup.py", True),
-        ("ultransc.sh", False),
-        ("ice.sh", False),
-        ("config/default.conf", True),
-    ):
+    print(f"Root: {root}")
+    in_checkout = root == source_checkout()
+    structure = [("config/default.conf", True)]
+    if in_checkout:
+        structure += [("pyproject.toml", True), ("ultransc.sh", False), ("ice.sh", False)]
+    for rel, required in structure:
         path = root / rel
         if path.exists():
             _ok(f"{rel}: EXISTS")
@@ -98,15 +104,15 @@ def main() -> int:
 
     print()
     print("=== Checking Whisper Models ===")
-    models_dir = root / "models"
-    models = sorted(models_dir.glob("*.bin")) if models_dir.exists() else []
+    app = App(root)
+    models = [app.paths.models / name for name in app.usable_models()]
     if models:
         _ok(f"Found {len(models)} model(s):")
         for model in models:
             print(f"   - {model.name} ({model.stat().st_size // 1024}K)")
     else:
-        _err("No models found in models/")
-        print("   curl -L https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-medium.en.bin -o models/ggml-medium.en.bin")
+        _err(f"No usable model for LANGUAGE={app.language} in {app.paths.models}")
+        print(f"   Run ultransc-setup, or download {app.model_base_url}/{app.default_model}")
         errors += 1
 
     print()
@@ -132,9 +138,9 @@ def main() -> int:
 
     print()
     print("=== Checking Permissions ===")
-    if os.access(root / "ultransc.sh", os.X_OK):
+    if in_checkout and os.access(root / "ultransc.sh", os.X_OK):
         _ok("ultransc.sh is executable")
-    else:
+    elif in_checkout:
         _warn("ultransc.sh not executable")
         warnings += 1
     test_file = root / ".write_test"

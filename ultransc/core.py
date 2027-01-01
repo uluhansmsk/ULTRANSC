@@ -15,6 +15,8 @@ from pathlib import Path
 from typing import Dict, List, Optional
 from urllib.request import urlretrieve
 
+from .home import DEFAULT_CONFIG
+
 
 def _read_conf(path: Path) -> Dict[str, str]:
     values: Dict[str, str] = {}
@@ -51,6 +53,45 @@ def _move_replace(src: Path, dst: Path) -> None:
         else:
             dst.unlink()
     shutil.move(str(src), str(dst))
+
+
+def _available_path(path: Path) -> Path:
+    """Return path, or the first free "name (2).ext" style variant of it."""
+    candidate = path
+    number = 2
+    while candidate.exists() or candidate.is_symlink():
+        candidate = path.with_name(f"{path.stem} ({number}){path.suffix}")
+        number += 1
+    return candidate
+
+
+def _move_keep(src: Path, dst: Path) -> Path:
+    """Move src to dst without ever replacing a file that is already there."""
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    target = _available_path(dst)
+    shutil.move(str(src), str(target))
+    return target
+
+
+def download_file(url: str, target: Path) -> None:
+    """Download to a temporary name so an interrupted download never looks complete."""
+    partial = target.with_name(target.name + ".part")
+    try:
+        urlretrieve(url, partial)
+        if partial.stat().st_size == 0:
+            raise OSError(f"Downloaded file is empty: {url}")
+        partial.replace(target)
+    finally:
+        if partial.exists():
+            partial.unlink()
+
+
+def _is_english(language: str) -> bool:
+    return language.strip().lower().split("-")[0].split("_")[0] in ("en", "english")
+
+
+def _is_english_only_model(name: str) -> bool:
+    return ".en." in name or ".en-" in name
 
 
 def _is_queue_artifact(path: Path) -> bool:
@@ -155,6 +196,9 @@ class App:
         self.fast_mode_value = "false"
         self.whisper_bin = ""
         self.metal_supported = False
+        self.media_duration = 0
+        self.skip_reason = ""
+        self.failed_jobs = 0
         self._init_defaults()
 
     def _cfg(self, key: str, default: str) -> str:
@@ -189,7 +233,8 @@ class App:
         self.ytdlp_format = self._cfg("YTDLP_FORMAT", "bestaudio")
         self.ytdlp_extra_args = self._cfg("YTDLP_EXTRA_ARGS", "--extractor-args youtube:skip=dash")
         self.ytdlp_max_filesize = self._cfg("YTDLP_MAX_FILESIZE", "")
-        self.default_model = "ggml-medium.en.bin" if model == "auto" else model
+        auto_model = "ggml-medium.en.bin" if _is_english(self.language) else "ggml-medium.bin"
+        self.default_model = auto_model if model == "auto" else model
 
     def init_folders(self) -> None:
         for path in (
@@ -204,6 +249,8 @@ class App:
             self.paths.config_dir,
         ):
             path.mkdir(parents=True, exist_ok=True)
+        if not self.paths.config_file.exists():
+            shutil.copyfile(DEFAULT_CONFIG, self.paths.config_file)
         self.paths.links.touch(exist_ok=True)
         self.paths.system_log.touch(exist_ok=True)
         self.paths.error_log.touch(exist_ok=True)
@@ -292,7 +339,7 @@ class App:
             self.log("yt-dlp OK")
             return
         self.log("yt-dlp missing - downloading local copy...")
-        urlretrieve("https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp", target)
+        download_file("https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp", target)
         target.chmod(0o755)
 
     def check_tools(self) -> None:
@@ -387,52 +434,60 @@ class App:
                 self.metal_supported = True
                 self.log("Metal acceleration supported")
             else:
-                self.log("Metal flag not supported by whisper binary; running on CPU")
+                self.log("Whisper binary has no --metal flag; using its default GPU/CPU choice")
 
     def update_model_list(self) -> None:
         installed = {path.name: True for path in sorted(self.paths.models.glob("*.bin"))}
         payload = {"installed": installed, "default": self.default_model}
         self.paths.model_json.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
 
-    def ensure_model_available(self) -> None:
-        if any(self.paths.models.glob("*.bin")):
+    def usable_models(self) -> List[str]:
+        """Installed speech models that can transcribe the configured language."""
+        names = [path.name for path in sorted(self.paths.models.glob("*.bin")) if "silero" not in path.name]
+        if self.config.get("MODEL", "auto") not in ("", "auto"):
+            return [name for name in names if name == self.default_model]
+        if not _is_english(self.language):
+            names = [name for name in names if not _is_english_only_model(name)]
+        return names
+
+    def ensure_model_available(self, force_download: bool = False) -> None:
+        wanted = self.default_model
+        if _is_english_only_model(wanted) and not _is_english(self.language):
+            self.log_error(
+                f"{wanted} only understands English but LANGUAGE={self.language}. "
+                "Set MODEL=auto or choose a model without '.en' in its name."
+            )
+            raise SystemExit(1)
+        if self.usable_models():
             return
-        if self.auto_download_model != "true":
-            self.log_error(f"No model found in {self.paths.models} and AUTO_DOWNLOAD_MODEL=false")
+        if self.auto_download_model != "true" and not force_download:
+            self.log_error(
+                f"No usable model for LANGUAGE={self.language} in {self.paths.models} "
+                f"(need {wanted}) and AUTO_DOWNLOAD_MODEL=false"
+            )
             raise SystemExit(1)
-        model_to_download = self.default_model
-        model_url = f"{self.model_base_url}/{model_to_download}"
-        target_path = self.paths.models / model_to_download
-        self.log(f"No models found - downloading default model: {model_to_download}")
+        model_url = f"{self.model_base_url}/{wanted}"
+        self.log(f"Downloading model for LANGUAGE={self.language}: {wanted}")
         try:
-            urlretrieve(model_url, target_path)
-        except Exception:
-            self.log_error(f"Model download failed: {model_url}")
-            if target_path.exists():
-                target_path.unlink()
+            download_file(model_url, self.paths.models / wanted)
+        except Exception as exc:
+            self.log_error(f"Model download failed: {model_url} ({exc})")
             raise SystemExit(1)
-        if not target_path.exists() or target_path.stat().st_size == 0:
-            self.log_error(f"Downloaded model is empty: {target_path}")
-            if target_path.exists():
-                target_path.unlink()
-            raise SystemExit(1)
-        self.log(f"Model downloaded successfully: {model_to_download}")
+        self.log(f"Model downloaded successfully: {wanted}")
 
     def choose_model(self) -> str:
-        if self.model and self.model != "auto" and (self.paths.models / self.model).exists():
-            return self.model
-        if self.ram_gb >= 6 and (self.paths.models / "ggml-medium.en.bin").exists():
-            return "ggml-medium.en.bin"
-        if (self.paths.models / "ggml-small.en.bin").exists():
-            return "ggml-small.en.bin"
-        for path in sorted(self.paths.models.glob("*.bin")):
-            return path.name
-        self.log_error(f"No Whisper models found in {self.paths.models}")
-        raise SystemExit(1)
+        models = self.usable_models()
+        if not models:
+            self.log_error(f"No usable Whisper model for LANGUAGE={self.language} in {self.paths.models}")
+            raise SystemExit(1)
+        preferred = ["ggml-small.en.bin", "ggml-small.bin"]
+        if self.ram_gb >= 6:
+            preferred = ["ggml-medium.en.bin", "ggml-medium.bin", *preferred]
+        return next((name for name in preferred if name in models), models[0])
 
     def init_model(self) -> None:
         if not self.paths.model_json.exists():
-            self.paths.model_json.write_text('{"installed":{}, "default":"ggml-medium.en.bin"}\n', encoding="utf-8")
+            self.paths.model_json.write_text('{"installed":{}}\n', encoding="utf-8")
         self.update_model_list()
         self.log("Model list updated")
         self.ensure_model_available()
@@ -469,7 +524,7 @@ class App:
             "-y",
         ]
         try:
-            return _run(args, timeout=300).returncode == 0
+            return _run(args, timeout=max(300, self.media_duration)).returncode == 0
         except subprocess.TimeoutExpired:
             return False
 
@@ -501,7 +556,7 @@ class App:
             str(out),
         ]
         try:
-            return _run(args, timeout=7200).returncode == 0
+            return _run(args, timeout=max(7200, self.media_duration * 4)).returncode == 0
         except subprocess.TimeoutExpired:
             return False
 
@@ -534,6 +589,8 @@ class App:
             return None
 
     def process_file(self, file_path: Path) -> bool:
+        self.skip_reason = ""
+        self.media_duration = 0
         fname = file_path.name
         clean_name = Path(fname).stem.replace(" ", "_")
         job_id = f"{datetime.now().strftime('%Y%m%d_%H%M%S')}_{random.randrange(0, 32768)}"
@@ -541,12 +598,13 @@ class App:
         job_dir.mkdir(parents=True, exist_ok=True)
         self.log(f"Starting job {job_id} for {file_path}")
         base = file_path.name
-        proc_file = self.paths.processing / base
+        proc_file = _available_path(self.paths.processing / base)
 
         def fail_job(reason: str) -> bool:
             self.log_error(reason)
+            self.failed_jobs += 1
             if proc_file.exists():
-                _move_replace(proc_file, self.paths.failed / base)
+                _move_keep(proc_file, self.paths.failed / base)
             return False
 
         try:
@@ -561,9 +619,9 @@ class App:
         if duration is None:
             return fail_job(f"Cannot read media duration (possibly corrupt file): {base}")
         if duration > self.max_duration:
-            self.log_error(f"File exceeds MAX_DURATION ({self.max_duration}s) - skipping.")
-            _move_replace(proc_file, self.paths.failed / base)
-            return True
+            self.skip_reason = f"{duration}s long, over MAX_DURATION={self.max_duration}"
+            return fail_job(f"File exceeds MAX_DURATION ({self.max_duration}s) - skipping.")
+        self.media_duration = duration
         if _free_mb(self.paths.root) < self.min_free_disk_mb:
             self.log_error(f"Low disk (<{self.min_free_disk_mb}MB). Aborting batch.")
             raise SystemExit(1)
@@ -636,7 +694,7 @@ class App:
             for temp in (job_dir / "audio_stage1.wav", job_dir / "audio_stage2.wav"):
                 if temp.exists():
                     temp.unlink()
-        _move_replace(proc_file, self.paths.done / base)
+        _move_keep(proc_file, self.paths.done / base)
         self.log(f"Job {job_id} completed.")
         return True
 
@@ -649,7 +707,7 @@ class App:
                         item.unlink()
                     continue
                 self.log(f"Recovering interrupted file: {item.name}")
-                _move_replace(item, self.paths.incoming / item.name)
+                _move_keep(item, self.paths.incoming / item.name)
 
     def process_incoming_queue(self) -> None:
         for item in sorted(self.paths.incoming.iterdir()) if self.paths.incoming.exists() else []:
@@ -678,7 +736,10 @@ class App:
 
         for index, raw in enumerate(urls):
             url = raw.rstrip("\n")
-            if not url or url.lstrip().startswith("#"):
+            if not url:
+                continue
+            if url.lstrip().startswith("#"):
+                kept.append(url)
                 continue
             self.log(f"Downloading URL: {url}")
             stem = f"download_{int(time.time())}_{random.randrange(0, 32768)}"
@@ -706,6 +767,7 @@ class App:
             if result.returncode != 0:
                 _cleanup_download_attempt(self.paths.incoming, stem)
                 self.log_error(f"Failed to download {url}")
+                self.failed_jobs += 1
                 kept.append(url)
                 continue
             downloads = sorted(self.paths.incoming.glob(f"{stem}.*"))
@@ -713,12 +775,17 @@ class App:
             if downloaded is None:
                 _cleanup_download_attempt(self.paths.incoming, stem)
                 self.log_error(f"Could not find downloaded file for {url}")
+                self.failed_jobs += 1
                 kept.append(url)
                 continue
             if not self.process_file(downloaded):
                 _cleanup_download_attempt(self.paths.incoming, stem)
-                self.log_error(f"URL job failed, keeping URL for retry: {url}")
-                kept.append(url)
+                if self.skip_reason:
+                    self.log_error(f"Commented out in links.txt ({self.skip_reason}): {url}")
+                    kept.append(f"# skipped, {self.skip_reason}: {url}")
+                else:
+                    self.log_error(f"URL job failed, keeping URL for retry: {url}")
+                    kept.append(url)
         save_kept()
 
     def run_queue(self) -> None:
@@ -755,6 +822,9 @@ def run_pipeline(root: Optional[Path] = None, preflight: Optional[bool] = None) 
         app.init_model()
         app.clean_incomplete_jobs()
         app.run_queue()
+        if app.failed_jobs:
+            app.log_error(f"Finished with {app.failed_jobs} failed job(s). See {app.paths.failed} and {app.paths.links}.")
+            return 1
         app.log("Queue empty. ULTRANSC completed all tasks.")
         return 0
     except Exception as exc:

@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+import argparse
 import os
 import shutil
 import subprocess
 import tempfile
 from pathlib import Path
-from urllib.request import urlretrieve
+
+from .core import App
+from .home import resolve_root, source_checkout
 
 
 def info(message: str) -> None:
@@ -14,23 +17,6 @@ def info(message: str) -> None:
 
 def warn(message: str) -> None:
     print(f"[setup][warn] {message}")
-
-
-def ensure_dirs(root: Path) -> None:
-    for rel in (
-        "queue/incoming",
-        "queue/processing",
-        "queue/done",
-        "queue/failed",
-        "models",
-        "bin",
-        "logs",
-        "workspace",
-        "config",
-    ):
-        (root / rel).mkdir(parents=True, exist_ok=True)
-    for rel in ("queue/links.txt", "logs/system.log", "logs/errors.log"):
-        (root / rel).touch(exist_ok=True)
 
 
 def install_deps() -> None:
@@ -76,24 +62,16 @@ def build_local_whisper_if_missing(root: Path) -> None:
             warn("whisper-cli build output not found. Install whisper.cpp manually.")
 
 
-def download_default_model_if_missing(root: Path) -> None:
-    models = root / "models"
-    if any(models.glob("*.bin")):
-        info("Model already present in models/.")
-        return
-    info("Downloading default model ggml-medium.en.bin...")
-    urlretrieve(
-        "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-medium.en.bin",
-        models / "ggml-medium.en.bin",
-    )
-
-
-def main() -> int:
-    root = Path(__file__).resolve().parents[1]
-    ensure_dirs(root)
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(description="Create ULTRANSC's folders and install what it needs.")
+    parser.add_argument("--root", type=Path, default=None, help="Folder to set up (default: see ultransc --help).")
+    args = parser.parse_args(argv)
+    root = (args.root or resolve_root()).expanduser().resolve()
+    info(f"Using {root}")
+    App(root).init_folders()
     install_deps()
     build_local_whisper_if_missing(root)
-    download_default_model_if_missing(root)
+    App(root).ensure_model_available(force_download=True)
     for rel in ("ultransc.sh", "ice.sh", "check-setup.sh"):
         path = root / rel
         if path.exists():
@@ -107,14 +85,17 @@ def main() -> int:
     previous = os.environ.get("ULTRANSC_SKIP_PREFLIGHT")
     os.environ["ULTRANSC_SKIP_PREFLIGHT"] = "1"
     try:
-        if check_setup_main() != 0:
+        if check_setup_main(["--root", str(root)]) != 0:
             return 1
     finally:
         if previous is None:
             os.environ.pop("ULTRANSC_SKIP_PREFLIGHT", None)
         else:
             os.environ["ULTRANSC_SKIP_PREFLIGHT"] = previous
-    info("Setup complete. Run ./ultransc.sh to start processing.")
+    command = "./ultransc.sh" if root == source_checkout() else "ultransc"
+    if args.root and command == "ultransc":
+        command += f" --root '{root}'"
+    info(f"Setup complete. Put media in {root / 'queue' / 'incoming'} and run: {command}")
     return 0
 
 

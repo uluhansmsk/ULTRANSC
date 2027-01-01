@@ -55,9 +55,21 @@ If `whisper-cli` is not available from your package manager, ULTRANSC can use a 
 
 ## Setup
 
+From a clone of this repository:
+
 ```bash
 python3 -m ultransc.setup
 ```
+
+Or install the commands, then run the setup once:
+
+```bash
+python3 -m pip install git+https://github.com/uluhansmsk/ULTRANSC
+ultransc-setup
+ultransc
+```
+
+A clone keeps its config, queue, models and transcripts in the repository folder. An installed copy keeps them in `~/ULTRANSC`. Set `ULTRANSC_HOME` or pass `--root` to use another folder.
 
 The setup command creates runtime folders, installs or builds external tools where possible, downloads a default Whisper model when none exists, and runs validation.
 
@@ -141,11 +153,14 @@ TARGET_LOUDNESS="-18"
 WHISPER_ARGS='--prompt "course lecture"'
 ```
 
+With `MODEL=auto`, English uses an English-only model and every other `LANGUAGE` uses a multilingual one. If no installed model fits, ULTRANSC downloads one (about 1.5 GB).
+
 URL defaults are intentionally conservative:
 
 - `YTDLP_FORMAT=bestaudio` avoids large video fallbacks.
 - `YTDLP_EXTRA_ARGS=--extractor-args youtube:skip=dash` works around known DASH parser failures on some environments.
 - Failed URLs remain in `queue/links.txt`.
+- URLs longer than `MAX_DURATION` are commented out in `queue/links.txt` with the reason.
 - `YTDLP_MAX_FILESIZE` can cap accidental large downloads, for example `500M`.
 
 ## Reliability
@@ -157,6 +172,8 @@ URL defaults are intentionally conservative:
 - URL queue interruption preserves the current and remaining URLs.
 - `ffmpeg` and Whisper stages run through a bounded retry wrapper.
 - Transcript sidecars are validated before a job is marked complete.
+- Files with the same name are kept side by side, never replaced.
+- The exit code is 1 when any job in the batch failed.
 
 ## Tests
 
