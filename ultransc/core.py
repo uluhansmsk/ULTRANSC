@@ -219,7 +219,8 @@ class Paths:
 class App:
     def __init__(self, root: Optional[Path] = None) -> None:
         self.paths = Paths((root or Path.cwd()).resolve())
-        self.config = _read_conf(self.paths.config_file)
+        # local.conf holds personal settings that should not end up in Git.
+        self.config = {**_read_conf(self.paths.config_file), **_read_conf(self.paths.config_dir / "local.conf")}
         self.os_name = platform.system()
         self.arch = platform.machine()
         self.cpu_cores = 1

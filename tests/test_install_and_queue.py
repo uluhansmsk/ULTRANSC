@@ -70,6 +70,13 @@ class QueueTests(unittest.TestCase):
         App(self.root).init_folders()
         self.assertEqual((self.root / "config" / "default.conf").read_bytes(), home.DEFAULT_CONFIG.read_bytes())
 
+    def test_local_settings_override_the_defaults(self) -> None:
+        self.app("LANGUAGE=en\nTHREADS=3")
+        (self.root / "config" / "local.conf").write_text("LANGUAGE=auto\n", encoding="utf-8")
+        app = App(self.root)
+        self.assertEqual((app.language, app.threads), ("auto", "3"))
+        self.assertEqual(app.default_model, "ggml-large-v3-turbo-q5_0.bin")
+
     def test_same_name_does_not_replace_finished_source(self) -> None:
         app = self.app()
         self.assertTrue(self.transcribe(app, "lecture.mp4", "first"))

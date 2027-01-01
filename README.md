@@ -181,7 +181,7 @@ Runtime queue contents, logs, downloaded tools, models, and transcript workspace
 
 ## Configuration
 
-Edit `config/default.conf` to tune implemented behavior.
+Edit `config/default.conf` to tune implemented behavior. In a clone, put personal settings in `config/local.conf` instead: it overrides the defaults and Git ignores it.
 
 Important keys:
 
