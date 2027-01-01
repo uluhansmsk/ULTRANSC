@@ -7,7 +7,7 @@ import shutil
 from pathlib import Path
 
 from . import __version__
-from .core import App, _read_conf
+from .core import App
 from .home import resolve_root, source_checkout
 
 
@@ -117,10 +117,10 @@ def main(argv=None) -> int:
 
     print()
     print("=== Checking Configuration ===")
-    conf = _read_conf(root / "config" / "default.conf")
+    conf = app.config
     if conf:
         _ok("Configuration file exists")
-        for key in ("MODEL", "WHISPER_CMD", "ENABLE_CRASH_RECOVERY", "RUN_PREFLIGHT"):
+        for key in ("MODEL", "LANGUAGE", "WHISPER_CMD", "ENABLE_CRASH_RECOVERY", "RUN_PREFLIGHT"):
             if key in conf:
                 print(f"   {key}: {conf[key]}")
 

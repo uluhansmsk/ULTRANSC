@@ -212,7 +212,7 @@ class WatchTests(unittest.TestCase):
             self.assertEqual(set(snapshot(incoming)), {"a.mp3"})
             with patch("ultransc.watch.run_pipeline", return_value=0) as run, patch("ultransc.watch.notify") as notify:
                 watch(root, rounds=2, interval=0)
-            run.assert_called_once_with(root, preflight=False, only_files={"a.mp3"})
+            run.assert_called_once_with(root, preflight=False, only_files={"a.mp3"}, course=None)
             notify.assert_called_once_with("Transcribed a.mp3")
             app = App(root)
             app.init_folders()

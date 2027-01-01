@@ -24,6 +24,8 @@ dist/
 
 models/
 workspace/
+config/vocabulary/
+config/local.conf
 library/
 logs/
 *.log
