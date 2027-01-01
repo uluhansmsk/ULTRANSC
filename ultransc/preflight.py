@@ -1,8 +1,20 @@
 from __future__ import annotations
 
 
+import sys
+
+from .home import source_checkout
+
+
 def main() -> int:
+    checkout = source_checkout()
+    if checkout is None or not (checkout / "tests" / "run.py").is_file():
+        print("[PREFLIGHT] Installed copy: no bundled test suite to run, skipping")
+        return 0
+    if str(checkout) not in sys.path:
+        sys.path.insert(0, str(checkout))
     from tests.run import main as test_main
+
     from .autofix import main as autofix_main
 
     print("[PREFLIGHT] Running tests")

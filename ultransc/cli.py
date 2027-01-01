@@ -4,6 +4,7 @@ import argparse
 from pathlib import Path
 
 from .core import run_pipeline
+from .home import resolve_root
 
 
 def main(argv=None) -> int:
@@ -11,8 +12,8 @@ def main(argv=None) -> int:
     parser.add_argument(
         "--root",
         type=Path,
-        default=Path(__file__).resolve().parents[1],
-        help="Repository/runtime root containing config, queue, models, logs, and workspace.",
+        default=None,
+        help="Folder for config, queue, models, logs and workspace (default: ULTRANSC_HOME, the repo checkout, or ~/ULTRANSC).",
     )
     preflight = parser.add_mutually_exclusive_group()
     preflight.add_argument("--preflight", action="store_true", help="Run preflight checks before processing.")
@@ -24,4 +25,4 @@ def main(argv=None) -> int:
         preflight_value = True
     elif args.no_preflight:
         preflight_value = False
-    return run_pipeline(args.root, preflight=preflight_value)
+    return run_pipeline(args.root or resolve_root(), preflight=preflight_value)

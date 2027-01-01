@@ -26,3 +26,6 @@ jobs:
 
       - name: Run tests
         run: python tests/run.py
+
+      - name: Test a clean install
+        run: python tests/install_smoke.py

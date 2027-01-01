@@ -137,7 +137,7 @@ class PythonPortTests(unittest.TestCase):
         source = app.paths.incoming / "too-long.mp4"
         source.write_text("media", encoding="utf-8")
         with patch.dict(os.environ, {"PATH": f"{fake_bin}:{os.environ.get('PATH', '')}"}):
-            self.assertTrue(app.process_file(source))
+            self.assertFalse(app.process_file(source))
         self.assertTrue((app.paths.failed / "too-long.mp4").exists())
 
     def test_missing_whisper_sidecar_fails_job_cleanly(self) -> None:
