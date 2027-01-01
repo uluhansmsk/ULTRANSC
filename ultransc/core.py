@@ -275,8 +275,30 @@ class App:
         self.ytdlp_format = self._cfg("YTDLP_FORMAT", "bestaudio")
         self.ytdlp_extra_args = self._cfg("YTDLP_EXTRA_ARGS", "--extractor-args youtube:skip=dash")
         self.ytdlp_max_filesize = self._cfg("YTDLP_MAX_FILESIZE", "")
-        auto_model = "ggml-medium.en.bin" if _is_english(self.language) else MULTILINGUAL_MODEL
-        self.default_model = auto_model if model == "auto" else model
+        self.config_language = self.language
+        self.model_is_fixed = model != "auto"
+        self.default_model = model if self.model_is_fixed else self._automatic_model()
+
+    def _automatic_model(self) -> str:
+        return "ggml-medium.en.bin" if _is_english(self.language) else MULTILINGUAL_MODEL
+
+    def use_language(self, language: str) -> bool:
+        """Switch to a course's language, and to a model that understands it."""
+        if language == self.language:
+            return True
+        before = (self.language, self.model_is_fixed, self.default_model, self.model)
+        self.language = language
+        configured = self.config.get("MODEL", "auto") or "auto"
+        # A fixed English-only model cannot do other languages, so pick one that can.
+        self.model_is_fixed = configured != "auto" and (_is_english(language) or not _is_english_only_model(configured))
+        self.default_model = configured if self.model_is_fixed else self._automatic_model()
+        try:
+            self.ensure_model_available()
+            self.model = self.choose_model()
+        except SystemExit:
+            self.language, self.model_is_fixed, self.default_model, self.model = before
+            return False
+        return True
 
     def init_folders(self) -> None:
         for path in (
@@ -499,7 +521,7 @@ class App:
     def usable_models(self) -> List[str]:
         """Installed speech models that can transcribe the configured language."""
         names = [path.name for path in sorted(self.paths.models.glob("*.bin")) if "silero" not in path.name]
-        if self.config.get("MODEL", "auto") not in ("", "auto"):
+        if self.model_is_fixed:
             return [name for name in names if name == self.default_model]
         if not _is_english(self.language):
             names = [name for name in names if not _is_english_only_model(name)]
@@ -819,6 +841,11 @@ class App:
             raise SystemExit(1)
 
         words = load_vocabulary(self.paths.vocabulary_dir, Path(base).stem, self.course)
+        wanted = words.language or self.config_language
+        if not self.use_language(wanted):
+            return fail_job(f"No model for language '{wanted}', so {base} was skipped.")
+        if words.language:
+            self.log(f"Language for {words.course}: {wanted} ({self.model})")
         self.vocabulary_prompt = words.prompt
         if words.terms:
             self.log(f"Using {len(words.terms)} vocabulary word(s){f' for {words.course}' if words.course else ''}")

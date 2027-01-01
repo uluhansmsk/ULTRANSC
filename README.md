@@ -149,7 +149,17 @@ Words in `config/vocabulary/general.txt` are used for every lecture. Whisper has
 
 ## Languages
 
-Set `LANGUAGE=it` in `config/default.conf` for Italian, or any other Whisper language code. Languages other than English use a compressed Whisper Turbo model.
+A course file can name its language, so Italian and English lectures can share one batch:
+
+```text
+config/vocabulary/algebra.txt
+
+language: it
+mappa di Karnaugh
+autovalori
+```
+
+Every other recording uses the general setting. Set `LANGUAGE=it` in `config/default.conf` for Italian, or any other Whisper language code. Languages other than English use a compressed Whisper Turbo model.
 
 ## Repeated Text
 

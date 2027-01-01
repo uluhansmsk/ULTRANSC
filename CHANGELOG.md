@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Added course word lists in `config/vocabulary/`, chosen by the recording's name or with `--course`.
+- A course list can set its language with a line such as `language: it`, so one batch can mix languages.
 - Languages other than English now use a compressed Whisper Turbo model, a 574 MB download instead of 1.5 GB. An already installed multilingual model is still used.
 - Fixed `--prompt` in `WHISPER_ARGS` being ignored in 0.8.0. Prompts now also apply to the whole recording instead of only its beginning.
 

@@ -89,6 +89,66 @@ class VocabularyTests(unittest.TestCase):
             cli_main(["--root", str(self.root), "--course", "nope"])
         self.assertIn("Found: circuits", err.getvalue())
 
+    def test_course_file_can_set_its_language(self) -> None:
+        self.write("general", "language: fr\nTorino\n")
+        self.write("algebra", "Language: it-IT  # taught in Italian\nautovalori\n")
+        self.write("circuits", "Tellegen\n")
+        algebra = load_vocabulary(self.folder, "Algebra 01")
+        self.assertEqual((algebra.language, algebra.prompt), ("it", "autovalori, Torino."))
+        self.assertEqual(load_vocabulary(self.folder, "Circuits 01").language, "")
+
+    def test_language_and_model_switch_for_each_lecture(self) -> None:
+        for name in ("ggml-medium.en.bin", "ggml-large-v3-turbo-q5_0.bin"):
+            (self.app.paths.models / name).write_bytes(b"x")
+        self.write("algebra", "language: it\n")
+        self.app.ram_gb, self.app.fast_mode_value = 8, "true"
+        self.app.init_model()
+        used = []
+
+        def whisper(wav: Path, out: Path) -> bool:
+            used.append((self.app.current_name, self.app.language, self.app.model))
+            for suffix in (".txt", ".json", ".srt"):
+                out.with_suffix(suffix).write_text("speech\n", encoding="utf-8")
+            return True
+
+        for name in ("Algebra 1.mp3", "Circuits 1.mp3", "Algebra 2.mp3"):
+            (self.app.paths.incoming / name).write_bytes(b"x")
+        with patch.object(self.app, "_duration", return_value=60), patch.object(
+            self.app, "get_mean_volume", return_value="-20"
+        ), patch.object(self.app, "convert_with_filter", return_value=True), patch.object(
+            self.app, "run_whisper", side_effect=whisper
+        ):
+            self.app.process_incoming_queue()
+        turbo = "ggml-large-v3-turbo-q5_0.bin"
+        self.assertEqual(
+            used,
+            [
+                ("Algebra 1.mp3", "it", turbo),
+                ("Algebra 2.mp3", "it", turbo),
+                ("Circuits 1.mp3", "en", "ggml-medium.en.bin"),
+            ],
+        )
+
+    def test_missing_course_model_does_not_change_the_other_lectures(self) -> None:
+        (self.app.paths.models / "ggml-medium.en.bin").write_bytes(b"x")
+        self.app.auto_download_model = "false"
+        self.app.model = "ggml-medium.en.bin"
+        self.assertFalse(self.app.use_language("it"))
+        self.assertFalse(self.app.use_language("it"))
+        self.assertEqual((self.app.language, self.app.model), ("en", "ggml-medium.en.bin"))
+        self.assertTrue(self.app.use_language("en"))
+
+    def test_fixed_english_model_is_replaced_only_for_other_languages(self) -> None:
+        self.app.config["MODEL"] = "ggml-small.en.bin"
+        self.app._init_defaults()
+        for name in ("ggml-small.en.bin", "ggml-large-v3-turbo-q5_0.bin"):
+            (self.app.paths.models / name).write_bytes(b"x")
+        self.app.ram_gb = 8
+        self.assertTrue(self.app.use_language("it"))
+        self.assertEqual(self.app.model, "ggml-large-v3-turbo-q5_0.bin")
+        self.assertTrue(self.app.use_language("en"))
+        self.assertEqual(self.app.model, "ggml-small.en.bin")
+
     def test_italian_prefers_turbo_over_medium(self) -> None:
         self.app.language, self.app.ram_gb = "it", 8
         for name in ("ggml-medium.en.bin", "ggml-medium.bin", "ggml-large-v3-turbo-q5_0.bin"):
