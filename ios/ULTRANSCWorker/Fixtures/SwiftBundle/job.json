@@ -1,0 +1,18 @@
+{
+  "created_at" : "2026-10-05T08:00:00Z",
+  "engine" : "apple-speech",
+  "job_id" : "01a10bef-6200-7ca2-abea-5c51abf0f30a",
+  "language" : "en-US",
+  "metadata" : {
+    "course" : "ECT"
+  },
+  "schema" : "ultransc.job",
+  "source" : {
+    "bytes" : 48234567,
+    "file" : "source.m4a",
+    "origin" : "ipad_files",
+    "original_filename" : "ECT Lecture 07.m4a",
+    "sha256" : "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "version" : 1
+}

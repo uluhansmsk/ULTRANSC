@@ -1,0 +1,36 @@
+{
+  "completed_at" : "2026-10-04T20:01:02Z",
+  "configuration" : {
+    "atypical_speech" : true,
+    "far_field" : true,
+    "mode" : "academic",
+    "vocabulary_count" : 24,
+    "vocabulary_profile_id" : "mathematical-analysis"
+  },
+  "device" : {
+    "low_power_mode" : false,
+    "model" : "iPad13,17",
+    "os" : "iPadOS 26.0"
+  },
+  "engine" : {
+    "id" : "apple-dictation"
+  },
+  "job_id" : "0199aad0-4c00-7a01-8000-000000000001",
+  "processing_ms" : 62837,
+  "real_time_factor" : 0.0124,
+  "run_id" : "0199aaf0-3a40-7b02-8000-000000000002",
+  "schema" : "ultransc.run",
+  "source_duration_ms" : 5081000,
+  "started_at" : "2026-10-04T20:00:00Z",
+  "status" : "completed",
+  "thermal" : {
+    "end" : "fair",
+    "peak" : "serious",
+    "start" : "nominal",
+    "transitions" : [
+      { "at" : "2026-10-04T20:00:31Z", "state" : "fair" },
+      { "at" : "2026-10-04T20:00:49Z", "state" : "serious" }
+    ]
+  },
+  "version" : 1
+}

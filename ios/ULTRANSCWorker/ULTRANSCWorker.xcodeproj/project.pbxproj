@@ -1,0 +1,446 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		A00000000000000000000101 /* ULTRANSCWorker/ULTRANSCWorkerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000001 /* ULTRANSCWorker/ULTRANSCWorkerApp.swift */; };
+		A00000000000000000000104 /* ULTRANSCWorker/UI/DirectoryExporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000004 /* ULTRANSCWorker/UI/DirectoryExporter.swift */; };
+		A00000000000000000000105 /* ULTRANSCWorker/Domain/ContractModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000005 /* ULTRANSCWorker/Domain/ContractModels.swift */; };
+		A00000000000000000000106 /* ULTRANSCWorker/Domain/ContractValidation.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000006 /* ULTRANSCWorker/Domain/ContractValidation.swift */; };
+		A00000000000000000000107 /* ULTRANSCWorker/Domain/UUIDv7.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000007 /* ULTRANSCWorker/Domain/UUIDv7.swift */; };
+		A00000000000000000000108 /* ULTRANSCWorker/Domain/SegmentNormalizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000008 /* ULTRANSCWorker/Domain/SegmentNormalizer.swift */; };
+		A00000000000000000000109 /* ULTRANSCWorker/Domain/WorkerError.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000009 /* ULTRANSCWorker/Domain/WorkerError.swift */; };
+		A00000000000000000000110 /* ULTRANSCWorker/Export/TranscriptRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000010 /* ULTRANSCWorker/Export/TranscriptRenderer.swift */; };
+		A00000000000000000000111 /* ULTRANSCWorker/Engine/TranscriptionEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000011 /* ULTRANSCWorker/Engine/TranscriptionEngine.swift */; };
+		A00000000000000000000112 /* ULTRANSCWorker/Engine/AppleSpeechEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000012 /* ULTRANSCWorker/Engine/AppleSpeechEngine.swift */; };
+		A00000000000000000000117 /* TranscriptionConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000017; };
+		A00000000000000000000118 /* VocabularyProfile.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000018; };
+		A00000000000000000000119 /* RunMetadata.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000019; };
+		A00000000000000000000120 /* MediaDuration.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000020; };
+		A00000000000000000000121 /* AppleSpeechAssets.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000021; };
+		A00000000000000000000122 /* AppleDictationEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000022; };
+		A00000000000000000000123 /* ManagedSourceImporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000023; };
+		A00000000000000000000124 /* RunStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000024; };
+		A00000000000000000000125 /* ThermalMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000025; };
+		A00000000000000000000126 /* LabViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000026; };
+		B00000000000000000000101 = {isa = PBXBuildFile; fileRef = B00000000000000000000001; };
+		B00000000000000000000102 = {isa = PBXBuildFile; fileRef = B00000000000000000000002; };
+		B00000000000000000000103 = {isa = PBXBuildFile; fileRef = B00000000000000000000003; };
+		B00000000000000000000104 = {isa = PBXBuildFile; fileRef = B00000000000000000000004; };
+		B00000000000000000000105 = {isa = PBXBuildFile; fileRef = B00000000000000000000005; };
+		B00000000000000000000106 = {isa = PBXBuildFile; fileRef = B00000000000000000000006; };
+		B00000000000000000000107 = {isa = PBXBuildFile; fileRef = B00000000000000000000007; };
+		B00000000000000000000108 = {isa = PBXBuildFile; fileRef = B00000000000000000000008; };
+		B00000000000000000000109 = {isa = PBXBuildFile; fileRef = B00000000000000000000009; };
+		B00000000000000000000110 = {isa = PBXBuildFile; fileRef = B00000000000000000000010; };
+		B00000000000000000000111 = {isa = PBXBuildFile; fileRef = B00000000000000000000011; };
+		B00000000000000000000112 = {isa = PBXBuildFile; fileRef = B00000000000000000000012; };
+		B00000000000000000000113 = {isa = PBXBuildFile; fileRef = B00000000000000000000013; };
+		B00000000000000000000114 = {isa = PBXBuildFile; fileRef = B00000000000000000000014; };
+		B00000000000000000000115 = {isa = PBXBuildFile; fileRef = B00000000000000000000015; };
+		B00000000000000000000116 = {isa = PBXBuildFile; fileRef = B00000000000000000000016; };
+		B00000000000000000000117 = {isa = PBXBuildFile; fileRef = B00000000000000000000017; };
+		B00000000000000000000118 = {isa = PBXBuildFile; fileRef = B00000000000000000000018; };
+		B00000000000000000000901 = {isa = PBXBuildFile; fileRef = B00000000000000000000201; };
+		B00000000000000000000902 = {isa = PBXBuildFile; fileRef = B00000000000000000000204; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		C00000000000000000000101 = {isa = PBXBuildFile; fileRef = C00000000000000000000001; };
+		C00000000000000000000102 = {isa = PBXBuildFile; fileRef = C00000000000000000000002; };
+		C00000000000000000000103 = {isa = PBXBuildFile; fileRef = C00000000000000000000003; };
+		C00000000000000000000104 = {isa = PBXBuildFile; fileRef = C00000000000000000000004; };
+		C00000000000000000000105 = {isa = PBXBuildFile; fileRef = C00000000000000000000005; };
+		C00000000000000000000106 = {isa = PBXBuildFile; fileRef = C00000000000000000000006; };
+		C00000000000000000000107 = {isa = PBXBuildFile; fileRef = C00000000000000000000007; };
+		C00000000000000000000108 = {isa = PBXBuildFile; fileRef = C00000000000000000000007; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		D00000000000000000000101 = {isa = PBXBuildFile; fileRef = D00000000000000000000001; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		A00000000000000000000001 /* ULTRANSCWorker/ULTRANSCWorkerApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ULTRANSCWorker/ULTRANSCWorkerApp.swift; sourceTree = SOURCE_ROOT; };
+		A00000000000000000000002 /* ULTRANSCWorker/App/WorkerViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ULTRANSCWorker/App/WorkerViewModel.swift; sourceTree = SOURCE_ROOT; };
+		A00000000000000000000003 /* ULTRANSCWorker/UI/ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ULTRANSCWorker/UI/ContentView.swift; sourceTree = SOURCE_ROOT; };
+		A00000000000000000000004 /* ULTRANSCWorker/UI/DirectoryExporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ULTRANSCWorker/UI/DirectoryExporter.swift; sourceTree = SOURCE_ROOT; };
+		A00000000000000000000005 /* ULTRANSCWorker/Domain/ContractModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ULTRANSCWorker/Domain/ContractModels.swift; sourceTree = SOURCE_ROOT; };
+		A00000000000000000000006 /* ULTRANSCWorker/Domain/ContractValidation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ULTRANSCWorker/Domain/ContractValidation.swift; sourceTree = SOURCE_ROOT; };
+		A00000000000000000000007 /* ULTRANSCWorker/Domain/UUIDv7.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ULTRANSCWorker/Domain/UUIDv7.swift; sourceTree = SOURCE_ROOT; };
+		A00000000000000000000008 /* ULTRANSCWorker/Domain/SegmentNormalizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ULTRANSCWorker/Domain/SegmentNormalizer.swift; sourceTree = SOURCE_ROOT; };
+		A00000000000000000000009 /* ULTRANSCWorker/Domain/WorkerError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ULTRANSCWorker/Domain/WorkerError.swift; sourceTree = SOURCE_ROOT; };
+		A00000000000000000000010 /* ULTRANSCWorker/Export/TranscriptRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ULTRANSCWorker/Export/TranscriptRenderer.swift; sourceTree = SOURCE_ROOT; };
+		A00000000000000000000011 /* ULTRANSCWorker/Engine/TranscriptionEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ULTRANSCWorker/Engine/TranscriptionEngine.swift; sourceTree = SOURCE_ROOT; };
+		A00000000000000000000012 /* ULTRANSCWorker/Engine/AppleSpeechEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ULTRANSCWorker/Engine/AppleSpeechEngine.swift; sourceTree = SOURCE_ROOT; };
+		A00000000000000000000013 /* ULTRANSCWorker/Storage/SourceImporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ULTRANSCWorker/Storage/SourceImporter.swift; sourceTree = SOURCE_ROOT; };
+		A00000000000000000000014 /* ULTRANSCWorker/Storage/BundleWriter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ULTRANSCWorker/Storage/BundleWriter.swift; sourceTree = SOURCE_ROOT; };
+		A00000000000000000000015 /* ULTRANSCWorker/Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = ULTRANSCWorker/Info.plist; sourceTree = SOURCE_ROOT; };
+		A00000000000000000000016 /* ULTRANSCWorker.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ULTRANSCWorker.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A00000000000000000000017 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ULTRANSCWorker/Domain/TranscriptionConfiguration.swift; sourceTree = SOURCE_ROOT; };
+		A00000000000000000000018 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ULTRANSCWorker/Domain/VocabularyProfile.swift; sourceTree = SOURCE_ROOT; };
+		A00000000000000000000019 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ULTRANSCWorker/Domain/RunMetadata.swift; sourceTree = SOURCE_ROOT; };
+		A00000000000000000000020 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ULTRANSCWorker/Domain/MediaDuration.swift; sourceTree = SOURCE_ROOT; };
+		A00000000000000000000021 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ULTRANSCWorker/Engine/AppleSpeechAssets.swift; sourceTree = SOURCE_ROOT; };
+		A00000000000000000000022 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ULTRANSCWorker/Engine/AppleDictationEngine.swift; sourceTree = SOURCE_ROOT; };
+		A00000000000000000000023 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ULTRANSCWorker/Storage/ManagedSourceImporter.swift; sourceTree = SOURCE_ROOT; };
+		A00000000000000000000024 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ULTRANSCWorker/Storage/RunStore.swift; sourceTree = SOURCE_ROOT; };
+		A00000000000000000000025 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ULTRANSCWorker/Storage/ThermalMonitor.swift; sourceTree = SOURCE_ROOT; };
+		A00000000000000000000026 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ULTRANSCWorker/App/LabViewModel.swift; sourceTree = SOURCE_ROOT; };
+		A00000000000000000000027 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ULTRANSCWorker/UI/LabContentView.swift; sourceTree = SOURCE_ROOT; };
+		B00000000000000000000001 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ULTRANSCWorker/Domain/AppPreferences.swift; sourceTree = SOURCE_ROOT; };
+		B00000000000000000000002 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ULTRANSCWorker/Domain/PendingImportModels.swift; sourceTree = SOURCE_ROOT; };
+		B00000000000000000000003 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ULTRANSCWorker/Domain/RecordingModels.swift; sourceTree = SOURCE_ROOT; };
+		B00000000000000000000004 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ULTRANSCWorker/Domain/SourceLibraryModels.swift; sourceTree = SOURCE_ROOT; };
+		B00000000000000000000005 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ULTRANSCWorker/Domain/TranscriptNavigation.swift; sourceTree = SOURCE_ROOT; };
+		B00000000000000000000006 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ULTRANSCWorker/Storage/AppPaths.swift; sourceTree = SOURCE_ROOT; };
+		B00000000000000000000007 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ULTRANSCWorker/Storage/LibraryStore.swift; sourceTree = SOURCE_ROOT; };
+		B00000000000000000000008 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ULTRANSCWorker/Storage/PendingImportStore.swift; sourceTree = SOURCE_ROOT; };
+		B00000000000000000000009 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ULTRANSCWorker/Storage/PreferencesStore.swift; sourceTree = SOURCE_ROOT; };
+		B00000000000000000000010 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ULTRANSCWorker/App/AppModel.swift; sourceTree = SOURCE_ROOT; };
+		B00000000000000000000011 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ULTRANSCWorker/Recorder/LectureRecorder.swift; sourceTree = SOURCE_ROOT; };
+		B00000000000000000000012 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ULTRANSCWorker/Playback/AudioPlayerController.swift; sourceTree = SOURCE_ROOT; };
+		B00000000000000000000013 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ULTRANSCWorker/UI/MainContentView.swift; sourceTree = SOURCE_ROOT; };
+		B00000000000000000000014 = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ULTRANSCWorker/ULTRANSCWorker.entitlements; sourceTree = SOURCE_ROOT; };
+		B00000000000000000000015 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ULTRANSCWorker/Domain/RecorderDiagnostics.swift; sourceTree = SOURCE_ROOT; };
+		B00000000000000000000016 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ULTRANSCWorker/Domain/ProgressSafety.swift; sourceTree = SOURCE_ROOT; };
+		B00000000000000000000017 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ULTRANSCWorker/Domain/RecordingSafety.swift; sourceTree = SOURCE_ROOT; };
+		B00000000000000000000018 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ULTRANSCWorker/Recorder/FragmentedRecorderEngine.swift; sourceTree = SOURCE_ROOT; };
+		B00000000000000000000201 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ULTRANSCShareExtension/ShareViewController.swift; sourceTree = SOURCE_ROOT; };
+		B00000000000000000000202 = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = ULTRANSCShareExtension/Info.plist; sourceTree = SOURCE_ROOT; };
+		B00000000000000000000203 = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ULTRANSCShareExtension/ULTRANSCShareExtension.entitlements; sourceTree = SOURCE_ROOT; };
+		B00000000000000000000204 = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ULTRANSCShareExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		C00000000000000000000001 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ULTRANSCWorker/Domain/WhisperModels.swift; sourceTree = SOURCE_ROOT; };
+		C00000000000000000000002 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ULTRANSCWorker/Storage/WhisperModelStore.swift; sourceTree = SOURCE_ROOT; };
+		C00000000000000000000003 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ULTRANSCWorker/Engine/WhisperAudioDecoder.swift; sourceTree = SOURCE_ROOT; };
+		C00000000000000000000004 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ULTRANSCWorker/Engine/WhisperCppEngine.swift; sourceTree = SOURCE_ROOT; };
+		C00000000000000000000007 = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; path = Vendor/Frameworks/whisper.xcframework; sourceTree = SOURCE_ROOT; };
+		D00000000000000000000001 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ULTRANSCWorker/Domain/TranscriptQuality.swift; sourceTree = SOURCE_ROOT; };
+/* End PBXFileReference section */
+
+/* Begin PBXContainerItemProxy section */
+		B00000000000000000000410 = {isa = PBXContainerItemProxy; containerPortal = A00000000000000000000501; proxyType = 1; remoteGlobalIDString = B00000000000000000000401; remoteInfo = ULTRANSCShareExtension; };
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		B00000000000000000000505 = {isa = PBXCopyFilesBuildPhase; buildActionMask = 2147483647; dstPath = ""; dstSubfolderSpec = 13; files = (B00000000000000000000902, ); name = "Embed App Extensions"; runOnlyForDeploymentPostprocessing = 0; };
+		C00000000000000000000501 = {isa = PBXCopyFilesBuildPhase; buildActionMask = 2147483647; dstPath = ""; dstSubfolderSpec = 10; files = (C00000000000000000000108, ); name = "Embed Frameworks"; runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A00000000000000000000202 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C00000000000000000000107,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B00000000000000000000502 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		A00000000000000000000301 = {
+			isa = PBXGroup;
+			children = (
+				A00000000000000000000302 /* ULTRANSCWorker */,
+				B00000000000000000000302 /* ULTRANSCShareExtension */,
+				C00000000000000000000007,
+				A00000000000000000000303 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		A00000000000000000000302 /* ULTRANSCWorker */ = {
+			isa = PBXGroup;
+			children = (
+				A00000000000000000000001 /* ULTRANSCWorker/ULTRANSCWorkerApp.swift */,
+				A00000000000000000000002 /* ULTRANSCWorker/App/WorkerViewModel.swift */,
+				A00000000000000000000003 /* ULTRANSCWorker/UI/ContentView.swift */,
+				A00000000000000000000004 /* ULTRANSCWorker/UI/DirectoryExporter.swift */,
+				A00000000000000000000005 /* ULTRANSCWorker/Domain/ContractModels.swift */,
+				A00000000000000000000006 /* ULTRANSCWorker/Domain/ContractValidation.swift */,
+				A00000000000000000000007 /* ULTRANSCWorker/Domain/UUIDv7.swift */,
+				A00000000000000000000008 /* ULTRANSCWorker/Domain/SegmentNormalizer.swift */,
+				A00000000000000000000009 /* ULTRANSCWorker/Domain/WorkerError.swift */,
+				A00000000000000000000010 /* ULTRANSCWorker/Export/TranscriptRenderer.swift */,
+				A00000000000000000000011 /* ULTRANSCWorker/Engine/TranscriptionEngine.swift */,
+				A00000000000000000000012 /* ULTRANSCWorker/Engine/AppleSpeechEngine.swift */,
+				A00000000000000000000013 /* ULTRANSCWorker/Storage/SourceImporter.swift */,
+				A00000000000000000000014 /* ULTRANSCWorker/Storage/BundleWriter.swift */,
+				A00000000000000000000015 /* ULTRANSCWorker/Info.plist */,
+				A00000000000000000000017,
+				A00000000000000000000018,
+				A00000000000000000000019,
+				A00000000000000000000020,
+				A00000000000000000000021,
+				A00000000000000000000022,
+				A00000000000000000000023,
+				A00000000000000000000024,
+				A00000000000000000000025,
+				A00000000000000000000026,
+				A00000000000000000000027,
+				B00000000000000000000001,
+				B00000000000000000000002,
+				B00000000000000000000003,
+				B00000000000000000000004,
+				B00000000000000000000005,
+				B00000000000000000000006,
+				B00000000000000000000007,
+				B00000000000000000000008,
+				B00000000000000000000009,
+				B00000000000000000000010,
+				B00000000000000000000011,
+				B00000000000000000000012,
+				B00000000000000000000013,
+				B00000000000000000000014,
+				B00000000000000000000015,
+				B00000000000000000000016,
+				B00000000000000000000017,
+				B00000000000000000000018,
+				C00000000000000000000001,
+				C00000000000000000000002,
+				C00000000000000000000003,
+				C00000000000000000000004,
+				D00000000000000000000001,
+			);
+			name = ULTRANSCWorker;
+			sourceTree = "<group>";
+		};
+		B00000000000000000000302 /* ULTRANSCShareExtension */ = {isa = PBXGroup; children = (B00000000000000000000201, B00000000000000000000202, B00000000000000000000203, ); name = ULTRANSCShareExtension; sourceTree = "<group>"; };
+		A00000000000000000000303 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				A00000000000000000000016 /* ULTRANSCWorker.app */,
+				B00000000000000000000204 /* ULTRANSCShareExtension.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		A00000000000000000000401 /* ULTRANSCWorker */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A00000000000000000000602 /* Build configuration list for PBXNativeTarget "ULTRANSCWorker" */;
+			buildPhases = (
+				A00000000000000000000201 /* Sources */,
+				A00000000000000000000202 /* Frameworks */,
+				A00000000000000000000203 /* Resources */,
+				B00000000000000000000505 /* Embed App Extensions */,
+				C00000000000000000000501 /* Embed Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (B00000000000000000000411, );
+			name = ULTRANSCWorker;
+			productName = ULTRANSCWorker;
+			productReference = A00000000000000000000016 /* ULTRANSCWorker.app */;
+			productType = "com.apple.product-type.application";
+		};
+		B00000000000000000000401 /* ULTRANSCShareExtension */ = {isa = PBXNativeTarget; buildConfigurationList = B00000000000000000000602; buildPhases = (B00000000000000000000501, B00000000000000000000502, B00000000000000000000503, ); buildRules = (); dependencies = (); name = ULTRANSCShareExtension; productName = ULTRANSCShareExtension; productReference = B00000000000000000000204; productType = "com.apple.product-type.app-extension"; };
+/* End PBXNativeTarget section */
+
+/* Begin PBXTargetDependency section */
+		B00000000000000000000411 = {isa = PBXTargetDependency; target = B00000000000000000000401; targetProxy = B00000000000000000000410; };
+/* End PBXTargetDependency section */
+
+/* Begin PBXProject section */
+		A00000000000000000000501 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2660;
+				LastUpgradeCheck = 2660;
+				TargetAttributes = {
+					A00000000000000000000401 = {
+						CreatedOnToolsVersion = 26.0;
+					};
+					B00000000000000000000401 = { CreatedOnToolsVersion = 26.0; };
+				};
+			};
+			buildConfigurationList = A00000000000000000000601 /* Build configuration list for PBXProject "ULTRANSCWorker" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = A00000000000000000000301;
+			productRefGroup = A00000000000000000000303 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				A00000000000000000000401 /* ULTRANSCWorker */,
+				B00000000000000000000401 /* ULTRANSCShareExtension */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		A00000000000000000000203 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B00000000000000000000503 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		A00000000000000000000201 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A00000000000000000000101 /* ULTRANSCWorker/ULTRANSCWorkerApp.swift in Sources */,
+				A00000000000000000000104 /* ULTRANSCWorker/UI/DirectoryExporter.swift in Sources */,
+				A00000000000000000000105 /* ULTRANSCWorker/Domain/ContractModels.swift in Sources */,
+				A00000000000000000000106 /* ULTRANSCWorker/Domain/ContractValidation.swift in Sources */,
+				A00000000000000000000107 /* ULTRANSCWorker/Domain/UUIDv7.swift in Sources */,
+				A00000000000000000000108 /* ULTRANSCWorker/Domain/SegmentNormalizer.swift in Sources */,
+				A00000000000000000000109 /* ULTRANSCWorker/Domain/WorkerError.swift in Sources */,
+				A00000000000000000000110 /* ULTRANSCWorker/Export/TranscriptRenderer.swift in Sources */,
+				A00000000000000000000111 /* ULTRANSCWorker/Engine/TranscriptionEngine.swift in Sources */,
+				A00000000000000000000112 /* ULTRANSCWorker/Engine/AppleSpeechEngine.swift in Sources */,
+				A00000000000000000000117,
+				A00000000000000000000118,
+				A00000000000000000000119,
+				A00000000000000000000120,
+				A00000000000000000000121,
+				A00000000000000000000122,
+				A00000000000000000000123,
+				A00000000000000000000124,
+				A00000000000000000000125,
+				A00000000000000000000126,
+				B00000000000000000000101,
+				B00000000000000000000102,
+				B00000000000000000000103,
+				B00000000000000000000104,
+				B00000000000000000000105,
+				B00000000000000000000106,
+				B00000000000000000000107,
+				B00000000000000000000108,
+				B00000000000000000000109,
+				B00000000000000000000110,
+				B00000000000000000000111,
+				B00000000000000000000112,
+				B00000000000000000000113,
+				B00000000000000000000115,
+				B00000000000000000000116,
+				B00000000000000000000117,
+				B00000000000000000000118,
+				C00000000000000000000101,
+				C00000000000000000000102,
+				C00000000000000000000103,
+				C00000000000000000000104,
+				D00000000000000000000101,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B00000000000000000000501 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (B00000000000000000000901, ); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		A00000000000000000000701 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		A00000000000000000000702 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_VERSION = 5.0;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		A00000000000000000000703 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = ULTRANSCWorker/ULTRANSCWorker.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ULTRANSCWorker/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ultransc.worker;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 2;
+			};
+			name = Debug;
+		};
+		A00000000000000000000704 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = ULTRANSCWorker/ULTRANSCWorker.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ULTRANSCWorker/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ultransc.worker;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 2;
+			};
+			name = Release;
+		};
+		B00000000000000000000703 = {isa = XCBuildConfiguration; buildSettings = {APPLICATION_EXTENSION_API_ONLY = YES; CODE_SIGN_ENTITLEMENTS = ULTRANSCShareExtension/ULTRANSCShareExtension.entitlements; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; DEVELOPMENT_TEAM = ""; GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = ULTRANSCShareExtension/Info.plist; IPHONEOS_DEPLOYMENT_TARGET = 26.0; MARKETING_VERSION = 1.0; PRODUCT_BUNDLE_IDENTIFIER = com.ultransc.worker.share; PRODUCT_NAME = "$(TARGET_NAME)"; SKIP_INSTALL = YES; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = 2; }; name = Debug; };
+		B00000000000000000000704 = {isa = XCBuildConfiguration; buildSettings = {APPLICATION_EXTENSION_API_ONLY = YES; CODE_SIGN_ENTITLEMENTS = ULTRANSCShareExtension/ULTRANSCShareExtension.entitlements; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; DEVELOPMENT_TEAM = ""; GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = ULTRANSCShareExtension/Info.plist; IPHONEOS_DEPLOYMENT_TARGET = 26.0; MARKETING_VERSION = 1.0; PRODUCT_BUNDLE_IDENTIFIER = com.ultransc.worker.share; PRODUCT_NAME = "$(TARGET_NAME)"; SKIP_INSTALL = YES; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = 2; }; name = Release; };
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		A00000000000000000000601 /* Build configuration list for PBXProject "ULTRANSCWorker" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A00000000000000000000701 /* Debug */,
+				A00000000000000000000702 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A00000000000000000000602 /* Build configuration list for PBXNativeTarget "ULTRANSCWorker" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A00000000000000000000703 /* Debug */,
+				A00000000000000000000704 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B00000000000000000000602 = {isa = XCConfigurationList; buildConfigurations = (B00000000000000000000703, B00000000000000000000704, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+/* End XCConfigurationList section */
+	};
+	rootObject = A00000000000000000000501 /* Project object */;
+}

@@ -1,0 +1,36 @@
+{
+  "schema": "ultransc.result",
+  "version": 1,
+  "job_id": "01a10bef-6200-7ca2-abea-5c51abf0f30a",
+  "status": "completed",
+  "language": "en",
+  "engine": {
+    "id": "whisper.cpp",
+    "version": "1.9.4"
+  },
+  "source": {
+    "file": "source.m4a",
+    "duration_ms": 5000,
+    "bytes": 48234567,
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "segments": [
+    {
+      "index": 0,
+      "start_ms": 0,
+      "end_ms": 2500,
+      "text": "The Jacobian is evaluated here."
+    },
+    {
+      "index": 1,
+      "start_ms": 2500,
+      "end_ms": 5000,
+      "text": "Then compute the Hessian."
+    }
+  ],
+  "metrics": {
+    "started_at": "2026-10-05T10:00:00+02:00",
+    "completed_at": "2026-10-05T10:00:03+02:00",
+    "processing_ms": 3000
+  }
+}
