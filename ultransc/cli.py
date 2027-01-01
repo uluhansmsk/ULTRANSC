@@ -1,14 +1,29 @@
 from __future__ import annotations
 
 import argparse
+import sys
 from pathlib import Path
 
+from .commands import COMMANDS
 from .core import run_pipeline
 from .home import resolve_root
+from .watch import watch
 
 
 def main(argv=None) -> int:
-    parser = argparse.ArgumentParser(description="Run the ULTRANSC local transcription queue.")
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv and argv[0] in COMMANDS:
+        return COMMANDS[argv[0]](argv[1:])
+    parser = argparse.ArgumentParser(
+        prog="ultransc",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        description="Transcribe everything in queue/incoming and queue/links.txt.",
+        epilog="commands for finished transcripts:\n"
+        "  ultransc search WORDS   find a word or phrase in every lecture\n"
+        "  ultransc open           read, search and listen in your browser\n"
+        "  ultransc doctor         list transcripts with repeated or missing text",
+    )
+    parser.add_argument("--watch", action="store_true", help="Keep running and transcribe files as they are added.")
     parser.add_argument(
         "--root",
         type=Path,
@@ -19,6 +34,8 @@ def main(argv=None) -> int:
     preflight.add_argument("--preflight", action="store_true", help="Run preflight checks before processing.")
     preflight.add_argument("--no-preflight", action="store_true", help="Skip preflight even if config enables it.")
     args = parser.parse_args(argv)
+    if args.watch:
+        return watch((args.root or resolve_root()).expanduser().resolve())
 
     preflight_value = None
     if args.preflight:

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import platform
@@ -8,14 +9,24 @@ import re
 import shlex
 import shutil
 import subprocess
+import sys
+import threading
 import time
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Set
 from urllib.request import urlretrieve
 
 from .home import DEFAULT_CONFIG
+from .transcripts import clock, find_loops, has_words, read_lines, repeated_ms
+
+VAD_MODEL = "ggml-silero-v6.2.0.bin"
+VAD_MODEL_URL = f"https://huggingface.co/ggml-org/whisper-vad/resolve/main/{VAD_MODEL}"
+VAD_MODEL_SHA256 = "2aa269b785eeb53a82983a20501ddf7c1d9c48e33ab63a41391ac6c9f7fb6987"
+# Retry a transcript when more than this much of it is the same text repeated.
+REPEATED_SHARE_LIMIT = 0.02
+REPEATED_MS_LIMIT = 20_000
 
 
 def _read_conf(path: Path) -> Dict[str, str]:
@@ -199,6 +210,11 @@ class App:
         self.media_duration = 0
         self.skip_reason = ""
         self.failed_jobs = 0
+        self.whisper_flags: Set[str] = set()
+        self.careful = False
+        self.only_files: Optional[Set[str]] = None
+        self.batch_position = ""
+        self.current_name = ""
         self._init_defaults()
 
     def _cfg(self, key: str, default: str) -> str:
@@ -223,6 +239,8 @@ class App:
         )
         self.whisper_cmd = self._cfg("WHISPER_CMD", "auto")
         self.threads = self._cfg("THREADS", "auto")
+        self.skip_silence = self._cfg("SKIP_SILENCE", "auto")
+        self.carry_context = self._cfg("CARRY_CONTEXT", "false")
         self.fast_mode = self._cfg("FAST_MODE", "auto")
         self.whisper_speed_preset = self._cfg("WHISPER_SPEED_PRESET", "fast")
         self.whisper_args = self._cfg("WHISPER_ARGS", "")
@@ -258,6 +276,12 @@ class App:
     def log(self, message: str) -> None:
         text = f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] {message}"
         print(text)
+        with self.paths.system_log.open("a", encoding="utf-8") as handle:
+            handle.write(text + "\n")
+
+    def detail(self, message: str) -> None:
+        """Write to the log file only, to keep the terminal readable."""
+        text = f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] {message}"
         with self.paths.system_log.open("a", encoding="utf-8") as handle:
             handle.write(text + "\n")
 
@@ -335,8 +359,7 @@ class App:
 
     def bootstrap_ytdlp(self) -> None:
         target = self.paths.bin / "yt-dlp"
-        if target.exists():
-            self.log("yt-dlp OK")
+        if target.exists() or not self.pending_urls():
             return
         self.log("yt-dlp missing - downloading local copy...")
         download_file("https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp", target)
@@ -346,18 +369,18 @@ class App:
         if not shutil.which("ffmpeg"):
             self.log_error("FFmpeg not found. Install it.")
             raise SystemExit(1)
-        self.log("FFmpeg OK")
+        self.detail("FFmpeg OK")
         if not shutil.which("ffprobe"):
             self.log_error("ffprobe not found. Install FFmpeg package with ffprobe.")
             raise SystemExit(1)
-        self.log("ffprobe OK")
+        self.detail("ffprobe OK")
 
     def check_environment(self) -> None:
-        self.log("Running full environment check...")
+        self.detail("Running full environment check...")
         if self.os_name not in ("Darwin", "Linux"):
             self.log_error(f"Unsupported OS: {self.os_name}")
             raise SystemExit(1)
-        self.log(f"Detected architecture: {self.arch}")
+        self.detail(f"Detected architecture: {self.arch}")
         self.cpu_cores = os.cpu_count() or 1
         if self.os_name == "Darwin":
             try:
@@ -379,17 +402,17 @@ class App:
                 self.ram_gb = int(mem_kb / 1024 / 1024) or 1
             except Exception:
                 self.ram_gb = 1
-        self.log(f"System RAM: {self.ram_gb}GB")
-        self.log(f"CPU cores: {self.cpu_cores}")
+        self.detail(f"System RAM: {self.ram_gb}GB")
+        self.detail(f"CPU cores: {self.cpu_cores}")
         self.threads_value = str(self.cpu_cores) if self.threads == "auto" else self.threads
         self.ffmpeg_threads_value = str(self.cpu_cores) if self.ffmpeg_threads == "auto" else self.ffmpeg_threads
-        self.log(f"Whisper threads: {self.threads_value}")
-        self.log(f"FFmpeg threads: {self.ffmpeg_threads_value}")
+        self.detail(f"Whisper threads: {self.threads_value}")
+        self.detail(f"FFmpeg threads: {self.ffmpeg_threads_value}")
         if self.fast_mode == "auto":
             self.fast_mode_value = "false" if self.os_name == "Darwin" else "true"
         else:
             self.fast_mode_value = self.fast_mode
-        self.log(f"Speed preset: {self.whisper_speed_preset} (fast mode: {self.fast_mode_value})")
+        self.detail(f"Speed preset: {self.whisper_speed_preset} (fast mode: {self.fast_mode_value})")
         self.check_resources()
         self.bootstrap_ytdlp()
         self.check_tools()
@@ -418,6 +441,12 @@ class App:
                     return candidate
         return None
 
+    def pending_urls(self) -> List[str]:
+        if not self.paths.links.exists():
+            return []
+        lines = (line.strip() for line in self.paths.links.read_text(encoding="utf-8").splitlines())
+        return [line for line in lines if line and not line.startswith("#")]
+
     def init_whisper(self) -> None:
         self.whisper_bin = self.detect_whisper_cmd() or ""
         if not self.whisper_bin:
@@ -426,15 +455,13 @@ class App:
             else:
                 self.log_error("Whisper binary not found. Install whisper-cpp (whisper-cli).")
             raise SystemExit(1)
-        self.log(f"Whisper command OK: {self.whisper_bin}")
-        self.metal_supported = False
-        if self.os_name == "Darwin" and self.prefer_metal == "true":
-            result = _run([self.whisper_bin, "--help"], capture=True)
-            if "--metal" in ((result.stdout or "") + (result.stderr or "")):
-                self.metal_supported = True
-                self.log("Metal acceleration supported")
-            else:
-                self.log("Whisper binary has no --metal flag; using its default GPU/CPU choice")
+        self.detail(f"Whisper command OK: {self.whisper_bin}")
+        result = _run([self.whisper_bin, "--help"], capture=True)
+        help_text = (result.stdout or "") + (result.stderr or "")
+        self.whisper_flags = set(re.findall(r"--[a-z][a-z-]+", help_text))
+        self.metal_supported = (
+            self.os_name == "Darwin" and self.prefer_metal == "true" and "--metal" in self.whisper_flags
+        )
 
     def update_model_list(self) -> None:
         installed = {path.name: True for path in sorted(self.paths.models.glob("*.bin"))}
@@ -475,6 +502,27 @@ class App:
             raise SystemExit(1)
         self.log(f"Model downloaded successfully: {wanted}")
 
+    def ensure_vad_model(self) -> None:
+        """Fetch the small voice detection model. Transcription still works without it."""
+        target = self.paths.models / VAD_MODEL
+        if self.skip_silence == "false" or target.exists():
+            return
+        if self.auto_download_model != "true":
+            self.log("SKIP_SILENCE needs a voice detection model, and AUTO_DOWNLOAD_MODEL is off. Continuing without.")
+            return
+        unchecked = target.with_name(target.name + ".unchecked")
+        try:
+            download_file(VAD_MODEL_URL, unchecked)
+            if hashlib.sha256(unchecked.read_bytes()).hexdigest() != VAD_MODEL_SHA256:
+                raise OSError("checksum does not match")
+            unchecked.replace(target)
+            self.log("Voice detection model downloaded (0.9 MB)")
+        except Exception as exc:
+            self.log_error(f"Could not get the voice detection model, continuing without it ({exc})")
+        finally:
+            if unchecked.exists():
+                unchecked.unlink()
+
     def choose_model(self) -> str:
         models = self.usable_models()
         if not models:
@@ -489,10 +537,12 @@ class App:
         if not self.paths.model_json.exists():
             self.paths.model_json.write_text('{"installed":{}}\n', encoding="utf-8")
         self.update_model_list()
-        self.log("Model list updated")
+        self.detail("Model list updated")
         self.ensure_model_available()
+        if "--vad" in self.whisper_flags and self.skip_silence == "true":
+            self.ensure_vad_model()
         self.update_model_list()
-        self.log("Model list refreshed")
+        self.detail("Model list refreshed")
         self.model = self.choose_model()
         self.log(f"Using transcription model: {self.model}")
 
@@ -506,9 +556,10 @@ class App:
         thread_args: List[str] = []
         if self.ffmpeg_threads_value:
             thread_args = ["-threads", self.ffmpeg_threads_value]
-        self.log(f"Running FFmpeg ({tag})...")
+        self.detail(f"Running FFmpeg ({tag})...")
         args = [
             "ffmpeg",
+            "-nostdin",
             "-i",
             str(input_file),
             "-af",
@@ -524,18 +575,31 @@ class App:
             "-y",
         ]
         try:
-            return _run(args, timeout=max(300, self.media_duration)).returncode == 0
+            result = _run(args, timeout=max(300, self.media_duration), capture=True)
+            if result.returncode != 0:
+                self.detail(f"FFmpeg failed: {(result.stderr or '')[-2000:]}")
+            return result.returncode == 0
         except subprocess.TimeoutExpired:
             return False
 
     def run_whisper(self, wav: Path, out: Path) -> bool:
         thread_args = ["--threads", self.threads_value] if self.threads_value else []
-        if self.whisper_speed_preset in ("max", "fast"):
+        if self.careful:
+            preset_args = ["--best-of", "5", "--beam-size", "5"]
+        elif self.whisper_speed_preset in ("max", "fast"):
             preset_args = ["--best-of", "1", "--beam-size", "1"]
         elif self.whisper_speed_preset == "balanced":
             preset_args = ["--best-of", "2", "--beam-size", "2"]
         else:
             preset_args = []
+        vad_model = self.paths.models / VAD_MODEL
+        skip_silence = self.skip_silence == "true" or (self.skip_silence == "auto" and self.careful)
+        if "--vad" in self.whisper_flags and skip_silence and vad_model.exists():
+            preset_args += ["--vad", "--vad-model", str(vad_model)]
+        if "--max-context" in self.whisper_flags and (self.careful or self.carry_context != "true"):
+            preset_args += ["--max-context", "0"]
+        if "--print-progress" in self.whisper_flags:
+            preset_args.append("--print-progress")
         extra_args = shlex.split(self.whisper_args) if self.whisper_args else []
         metal_args = ["--metal"] if self.metal_supported else []
         args = [
@@ -555,10 +619,86 @@ class App:
             "--output-file",
             str(out),
         ]
+        return self._run_with_progress(args, timeout=max(7200, self.media_duration * 4)) == 0
+
+    def _run_with_progress(self, args: List[str], timeout: int) -> int:
+        """Run Whisper, keep its output in logs/whisper.log and show how far it is."""
+        started = time.monotonic()
+        interactive = sys.stdout.isatty()
+        shown = -1
+        with (self.paths.logs / "whisper.log").open("w", encoding="utf-8") as log:
+            process = subprocess.Popen(
+                args, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.PIPE, text=True, errors="replace"
+            )
+            timer = threading.Timer(timeout, process.kill)
+            timer.daemon = True
+            timer.start()
+            try:
+                for line in process.stderr:
+                    log.write(line)
+                    match = re.search(r"progress\s*=\s*(\d+)%", line)
+                    percent = min(int(match.group(1)), 100) if match else shown
+                    if percent <= shown or not (interactive or percent - shown >= 25):
+                        continue
+                    shown = percent
+                    text = self._progress_text(percent, time.monotonic() - started)
+                    print(f"\r\033[K{text}" if interactive else text, end="" if interactive else "\n", flush=True)
+                return process.wait()
+            finally:
+                timer.cancel()
+                if process.poll() is None:
+                    process.kill()
+                    process.wait()
+                process.stderr.close()
+                if interactive and shown >= 0:
+                    print("\r\033[K", end="", flush=True)
+
+    def _progress_text(self, percent: int, elapsed: float) -> str:
+        parts = [part for part in (self.batch_position, self.current_name, f"{percent}%") if part]
+        if 5 <= percent < 100:
+            minutes = round(elapsed * (100 - percent) / percent / 60)
+            parts.append(f"about {minutes} min left" if minutes else "less than a minute left")
+        return "  " + " · ".join(parts)
+
+    def _repeated(self, transcript_json: Path) -> int:
+        """Milliseconds of repeated text, or 0 when it is too little to matter."""
         try:
-            return _run(args, timeout=max(7200, self.media_duration * 4)).returncode == 0
-        except subprocess.TimeoutExpired:
-            return False
+            lines = read_lines(transcript_json)
+        except (OSError, ValueError):
+            return 0
+        repeated = repeated_ms(lines, find_loops(lines))
+        if repeated < REPEATED_MS_LIMIT or repeated / max(lines[-1].end_ms, 1) < REPEATED_SHARE_LIMIT:
+            return 0
+        return repeated
+
+    def _retry_if_repetitive(self, wav: Path, job_dir: Path) -> None:
+        """Whisper sometimes gets stuck on one line. Try once more, and keep the better result."""
+        before = self._repeated(job_dir / "transcript.json")
+        if not before:
+            return
+        self.log(f"Whisper repeated itself for {clock(before)}. Trying again with careful settings...")
+        if "--vad" in self.whisper_flags:
+            self.ensure_vad_model()
+        retry = job_dir / "transcript_retry"
+        outputs = [retry.with_suffix(suffix) for suffix in (".txt", ".json", ".srt")]
+        self.careful = True
+        try:
+            worked = self.run_whisper(wav, retry) and all(path.exists() and path.stat().st_size for path in outputs)
+        finally:
+            self.careful = False
+        after = self._repeated(outputs[1]) if worked else before
+        if worked and after < before and has_words(outputs[0].read_text(encoding="utf-8", errors="replace")):
+            for path in outputs:
+                _move_replace(path, job_dir / f"transcript{path.suffix}")
+        else:
+            after = before
+        for path in outputs:
+            if path.exists():
+                path.unlink()
+        if after:
+            self.log(f"{clock(after)} is still repeated text. Run 'ultransc doctor' for details.")
+        else:
+            self.log("The second try fixed it.")
 
     def clean_incomplete_jobs(self) -> None:
         for job in self.paths.workspace.iterdir() if self.paths.workspace.exists() else []:
@@ -591,12 +731,14 @@ class App:
     def process_file(self, file_path: Path) -> bool:
         self.skip_reason = ""
         self.media_duration = 0
+        self.current_name = file_path.name
         fname = file_path.name
         clean_name = Path(fname).stem.replace(" ", "_")
         job_id = f"{datetime.now().strftime('%Y%m%d_%H%M%S')}_{random.randrange(0, 32768)}"
         job_dir = self.paths.workspace / f"{clean_name}_{job_id}"
         job_dir.mkdir(parents=True, exist_ok=True)
-        self.log(f"Starting job {job_id} for {file_path}")
+        self.log(" · ".join(part for part in (self.batch_position, f"Transcribing {file_path.name}") if part))
+        self.detail(f"Starting job {job_id} for {file_path}")
         base = file_path.name
         proc_file = _available_path(self.paths.processing / base)
 
@@ -614,7 +756,12 @@ class App:
         if not proc_file.exists():
             return fail_job(f"Could not move file to processing queue: {file_path}")
 
-        shutil.copy2(proc_file, job_dir / "raw_input")
+        # A hard link keeps the audio next to its transcript without using more space.
+        job_audio = job_dir / f"source{proc_file.suffix.lower()}"
+        try:
+            os.link(proc_file, job_audio)
+        except OSError:
+            shutil.copy2(proc_file, job_audio)
         duration = self._duration(proc_file)
         if duration is None:
             return fail_job(f"Cannot read media duration (possibly corrupt file): {base}")
@@ -626,12 +773,12 @@ class App:
             self.log_error(f"Low disk (<{self.min_free_disk_mb}MB). Aborting batch.")
             raise SystemExit(1)
 
-        self.log("Analyzing loudness...")
+        self.detail("Analyzing loudness...")
         mean_vol = self.get_mean_volume(proc_file) or self.target_loudness
-        self.log(f"Mean volume: {mean_vol} dB")
+        self.detail(f"Mean volume: {mean_vol} dB")
         gain_stage1 = max(float(self.target_loudness) - float(mean_vol), 0.0)
         gain_stage2 = gain_stage1 + 6.0
-        self.log(f"Computed gain: Stage1 = {gain_stage1:.1f} dB, Stage2 = {gain_stage2:.1f} dB")
+        self.detail(f"Computed gain: Stage1 = {gain_stage1:.1f} dB, Stage2 = {gain_stage2:.1f} dB")
         filter_stage1 = f"highpass=f=120, lowpass=f=3800, dynaudnorm=p=0.8:m=10, volume={gain_stage1:.1f}dB"
         filter_stage2 = f"highpass=f=120, lowpass=f=4200, dynaudnorm=p=0.9:m=12, volume={gain_stage2:.1f}dB"
 
@@ -642,7 +789,7 @@ class App:
         if not self.run_with_retries(self.run_whisper, job_dir / "audio_stage1.wav", job_dir / "transcript_stage1"):
             return fail_job(f"Whisper Stage 1 failed for {base}")
         stage1_txt = job_dir / "transcript_stage1.txt"
-        if not stage1_txt.exists() or stage1_txt.stat().st_size == 0:
+        if not stage1_txt.exists():
             return fail_job(f"Missing Stage 1 transcript output for {base}")
         for suffix in ("json", "srt"):
             output = job_dir / f"transcript_stage1.{suffix}"
@@ -651,12 +798,13 @@ class App:
 
         lines = stage1_txt.read_text(encoding="utf-8", errors="replace").splitlines()
         blank_count = sum(1 for line in lines if "[BLANK_AUDIO]" in line)
-        blank_ratio = 0 if not lines else blank_count / len(lines)
-        self.log(f"Blank ratio after Stage 1: {blank_ratio:g}")
+        heard_words = has_words("\n".join(lines))
+        blank_ratio = blank_count / len(lines) if heard_words else 1
+        self.detail(f"Blank ratio after Stage 1: {blank_ratio:g}")
 
         should_run_stage2 = False
         if self.fast_mode_value == "true":
-            self.log("Fast mode enabled - skipping Stage 2")
+            self.detail("Fast mode enabled - skipping Stage 2")
         elif self.stage2_max_duration > 0 and duration > self.stage2_max_duration:
             self.log(f"Stage 2 skipped due to STAGE2_MAX_DURATION ({self.stage2_max_duration}s)")
         elif blank_ratio > 0.15:
@@ -671,7 +819,7 @@ class App:
             if not self.run_with_retries(self.run_whisper, job_dir / "audio_stage2.wav", job_dir / "transcript"):
                 return fail_job(f"Whisper Stage 2 failed for {base}")
             transcript_txt = job_dir / "transcript.txt"
-            if not transcript_txt.exists() or transcript_txt.stat().st_size == 0:
+            if not transcript_txt.exists():
                 return fail_job(f"Missing Stage 2 transcript output for {base}")
             for suffix in ("json", "srt"):
                 output = job_dir / f"transcript.{suffix}"
@@ -681,6 +829,20 @@ class App:
             _move_replace(job_dir / "transcript_stage1.txt", job_dir / "transcript.txt")
             _move_replace(job_dir / "transcript_stage1.json", job_dir / "transcript.json")
             _move_replace(job_dir / "transcript_stage1.srt", job_dir / "transcript.srt")
+
+        used_wav = job_dir / ("audio_stage2.wav" if should_run_stage2 else "audio_stage1.wav")
+        self._retry_if_repetitive(used_wav, job_dir)
+        if not has_words((job_dir / "transcript.txt").read_text(encoding="utf-8", errors="replace")):
+            shutil.rmtree(job_dir)
+            return fail_job(f"No speech found in {base}. Check the recording and LANGUAGE={self.language}.")
+        info = {
+            "title": Path(base).stem,
+            "source_name": base,
+            "language": self.language,
+            "model": self.model,
+            "duration_ms": duration * 1000,
+        }
+        (job_dir / "info.json").write_text(json.dumps(info, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
         if (job_dir / "transcript.json").exists():
             segments = job_dir / "segments.json"
@@ -710,7 +872,12 @@ class App:
                 _move_keep(item, self.paths.incoming / item.name)
 
     def process_incoming_queue(self) -> None:
-        for item in sorted(self.paths.incoming.iterdir()) if self.paths.incoming.exists() else []:
+        items = sorted(self.paths.incoming.iterdir()) if self.paths.incoming.exists() else []
+        if self.only_files is not None:
+            items = [item for item in items if item.name in self.only_files]
+        total = sum(item.is_file() and not _is_queue_artifact(item) for item in items)
+        position = 0
+        for item in items:
             if _is_queue_artifact(item):
                 self.log(f"Ignoring queue metadata file: {item.name}")
                 if item.is_file() or item.is_symlink():
@@ -719,8 +886,11 @@ class App:
             if not item.is_file():
                 self.log(f"Ignoring non-file queue entry: {item.name}")
                 continue
+            position += 1
+            self.batch_position = f"Lecture {position} of {total}" if total > 1 else ""
             if not self.process_file(item):
                 self.log_error("Job failed, continuing.")
+        self.batch_position = ""
 
     def process_url_queue(self) -> None:
         tmp_links = self.paths.links.with_suffix(self.paths.links.suffix + ".tmp")
@@ -789,7 +959,7 @@ class App:
         save_kept()
 
     def run_queue(self) -> None:
-        self.log("Processing queue...")
+        self.detail("Processing queue...")
         self.recover_processing_queue()
         self.process_incoming_queue()
         self.process_url_queue()
@@ -806,8 +976,11 @@ def _truthy(value: Optional[str]) -> bool:
     return str(value or "").strip().lower() in ("1", "true", "yes", "on")
 
 
-def run_pipeline(root: Optional[Path] = None, preflight: Optional[bool] = None) -> int:
+def run_pipeline(
+    root: Optional[Path] = None, preflight: Optional[bool] = None, only_files: Optional[Set[str]] = None
+) -> int:
     app = App(root)
+    app.only_files = only_files
     app.init_folders()
     should_preflight = preflight
     if should_preflight is None:

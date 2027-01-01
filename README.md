@@ -2,6 +2,8 @@
 
 Local-first Python transcription pipeline for long lecture batches.
 
+![Searching three sample lectures in the ULTRANSC library](docs/library.png)
+
 ## What It Does
 
 ULTRANSC processes local media files and URL jobs from a filesystem queue, converts audio with `ffmpeg`, transcribes with a local Whisper executable, and writes transcript outputs without sending media to a hosted transcription service.
@@ -99,11 +101,39 @@ workspace/<clean_name>_<timestamp>_<random>/
 
 with:
 
-- `raw_input`
+- `source.<extension>`, the audio, linked rather than copied
+- `info.json`
 - `transcript.txt`
 - `transcript.srt`
 - `transcript.json`
 - `segments.json`
+
+## Search And Listen
+
+```bash
+ultransc search "change of variables"
+ultransc open
+```
+
+`search` prints the lecture, the time and the surrounding text. `open` builds `library/index.html`, a single page that works offline: search every lecture, click a line and hear it. It contains your transcripts, so treat it as private.
+
+From a clone, use `python3 -m ultransc` in place of `ultransc`.
+
+## Watch A Folder
+
+```bash
+ultransc --watch
+```
+
+Drop audio or video into `queue/incoming/` and it is transcribed once it has finished copying. macOS shows a notification after each batch. Press Ctrl-C to stop.
+
+## Repeated Text
+
+Whisper can get stuck repeating one line, or write no words at all. ULTRANSC checks for this after each lecture and retries once. To find older transcripts with the problem:
+
+```bash
+ultransc doctor
+```
 
 ## Queue Layout
 
@@ -128,6 +158,8 @@ Important keys:
 - `MIN_FREE_DISK_MB`
 - `TARGET_LOUDNESS`
 - `LANGUAGE`
+- `SKIP_SILENCE`
+- `CARRY_CONTEXT`
 - `THREADS`
 - `WHISPER_CMD`
 - `PREFER_METAL`
@@ -193,6 +225,10 @@ ULTRANSC_RUN_PREFLIGHT=1 python3 -m ultransc
 ## Code Structure
 
 - `ultransc/core.py`: pipeline orchestration, queue handling, model selection, audio conversion, Whisper invocation
+- `ultransc/transcripts.py`: reading transcripts, repeat detection, search
+- `ultransc/library.py`, `ultransc/library.html`: the offline library page
+- `ultransc/commands.py`: `search`, `open` and `doctor`
+- `ultransc/watch.py`: watch mode
 - `ultransc/check_setup.py`: setup validator
 - `ultransc/setup.py`: bootstrap/install flow
 - `ultransc/ice.py`: transcript snippet helper

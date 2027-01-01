@@ -1,6 +1,25 @@
 # Changelog
 
-## Unreleased
+## 0.8.0
+
+### New
+
+- `ultransc search` finds a word or phrase in every transcript, ignoring case, accents and line breaks.
+- `ultransc open` builds one offline page with all lectures, search and click-to-play audio.
+- `ultransc doctor` lists transcripts with repeated or missing text.
+- `ultransc --watch` transcribes files as they are dropped into `queue/incoming`, with a notification on macOS.
+- Progress with the time left. Full Whisper output now goes to `logs/whisper.log`.
+- An early iPad app for recording and on-device transcription, and the job and result format it shares with the command line.
+
+### Changed
+
+- Whisper no longer carries earlier text forward by default, which was the main cause of endless repeats. Set `CARRY_CONTEXT=true` for the old behavior.
+- A repetitive transcript is retried once with careful settings and silence skipping, and the better result is kept. The first retry downloads a 0.9 MB voice detection model.
+- A recording without any speech now fails with a clear message instead of producing an empty transcript.
+- Job folders now hold the audio as `source.<extension>`, linked instead of copied, in place of `raw_input`.
+- yt-dlp is downloaded only when `links.txt` contains a URL.
+
+### Fixed
 
 - Fixed installed copies: commands now use `~/ULTRANSC`, `ULTRANSC_HOME` or `--root` instead of Python's package folder, and `ultransc-check` no longer needs the test suite.
 - Fixed finished, failed and recovered files being replaced by another file with the same name.

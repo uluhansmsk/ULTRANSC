@@ -71,7 +71,9 @@ def main(argv=None) -> int:
     App(root).init_folders()
     install_deps()
     build_local_whisper_if_missing(root)
-    App(root).ensure_model_available(force_download=True)
+    app = App(root)
+    app.ensure_model_available(force_download=True)
+    app.ensure_vad_model()
     for rel in ("ultransc.sh", "ice.sh", "check-setup.sh"):
         path = root / rel
         if path.exists():

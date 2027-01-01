@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ULTRANSC library</title>
+<style>
+:root { color-scheme: light dark; --bg:#fbfaf7; --side:#f1efe9; --ink:#22211e; --soft:#6a675f; --rule:#dcd8ce; --accent:#0b6b5d; --mark:#ffe08a; --now:#dcefe9; }
+@media (prefers-color-scheme: dark) { :root { --bg:#171816; --side:#1f211e; --ink:#eceae3; --soft:#a19e94; --rule:#35372f; --accent:#6fd0bd; --mark:#6b5410; --now:#1f3b35; } }
+* { box-sizing:border-box; }
+body { margin:0; height:100vh; display:grid; grid-template-columns:minmax(240px,340px) 1fr; background:var(--bg); color:var(--ink); font:16px/1.55 -apple-system,"Segoe UI",system-ui,sans-serif; }
+aside { background:var(--side); border-right:1px solid var(--rule); display:flex; flex-direction:column; min-height:0; }
+.find { padding:16px; border-bottom:1px solid var(--rule); }
+input { width:100%; font:inherit; color:inherit; background:var(--bg); border:1px solid var(--rule); border-radius:8px; padding:9px 12px; }
+:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+#count { color:var(--soft); font-size:13px; margin-top:8px; }
+#list { overflow:auto; flex:1; }
+#list button { display:block; width:100%; text-align:left; font:inherit; color:inherit; background:none; border:0; border-bottom:1px solid var(--rule); padding:11px 16px; cursor:pointer; }
+#list button:hover, #list button[aria-current=true] { background:var(--bg); }
+#list strong { display:block; font-weight:600; overflow-wrap:anywhere; }
+#list small { color:var(--soft); font-size:13px; }
+main { display:flex; flex-direction:column; min-height:0; min-width:0; }
+header { padding:18px 28px 14px; border-bottom:1px solid var(--rule); }
+h1 { font-size:22px; line-height:1.3; margin:0 0 4px; overflow-wrap:anywhere; }
+#about { color:var(--soft); font-size:14px; }
+audio { width:100%; margin-top:12px; display:block; }
+audio[hidden] { display:none; }
+#text { overflow:auto; flex:1; padding:14px 28px 60px; }
+.line { display:grid; grid-template-columns:68px minmax(0,68ch); gap:10px; padding:3px 6px; border-radius:6px; }
+.line.now { background:var(--now); }
+.line button { font:13px/1.9 ui-monospace,Menlo,monospace; font-variant-numeric:tabular-nums; color:var(--accent); background:none; border:0; padding:0; text-align:left; cursor:pointer; }
+.line button:disabled { color:var(--soft); cursor:default; }
+.line span { overflow-wrap:anywhere; }
+mark { background:var(--mark); color:inherit; border-radius:3px; }
+.empty { color:var(--soft); padding:24px 16px; }
+@media (max-width:720px) { body { grid-template-columns:1fr; grid-template-rows:42vh 1fr; } aside { border-right:0; border-bottom:1px solid var(--rule); } header,#text { padding-left:16px; padding-right:16px; } }
+</style>
+</head>
+<body>
+<aside>
+  <div class="find">
+    <input id="query" type="search" placeholder="Search all lectures" aria-label="Search all lectures" autocomplete="off">
+    <div id="count" role="status"></div>
+  </div>
+  <div id="list"></div>
+</aside>
+<main>
+  <header><h1 id="title"></h1><div id="about"></div><audio id="player" controls preload="metadata" hidden></audio></header>
+  <div id="text"></div>
+</main>
+<script>
+const lectures = /*LECTURES*/[];
+const $ = id => document.getElementById(id);
+const player = $("player"), MAX = 300;
+let current = -1, rows = [], active = -1;
+
+const normalize = text => text.toLowerCase().normalize("NFKD").replace(/\p{M}/gu, "").replace(/[^\p{L}\p{N}_\s]/gu, " ").split(/\s+/).filter(Boolean).join(" ");
+const clock = ms => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; };
+const make = (tag, text) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; return e; };
+
+// Join each lecture once so phrases that cross two lines are found too.
+for (const lecture of lectures) {
+  let at = 0; lecture.starts = []; lecture.numbers = []; const parts = [];
+  lecture.lines.forEach(([, text], i) => { const t = normalize(text); if (t) { lecture.starts.push(at); lecture.numbers.push(i); parts.push(t); at += t.length + 1; } });
+  lecture.joined = parts.join(" ");
+}
+function lineAt(lecture, position) {
+  let low = 0, high = lecture.starts.length;
+  while (low < high) { const mid = (low + high) >> 1; if (lecture.starts[mid] <= position) low = mid + 1; else high = mid; }
+  return lecture.numbers[low - 1];
+}
+function find(lecture, query) {
+  const found = []; let at = lecture.joined.indexOf(query);
+  while (at !== -1) { const n = lineAt(lecture, at); if (found[found.length - 1] !== n) found.push(n); at = lecture.joined.indexOf(query, at + 1); }
+  return found;
+}
+function highlighted(element, text, query) {
+  const words = query ? query.split(" ") : [];
+  for (const piece of text.split(/(\s+)/)) {
+    const plain = normalize(piece);
+    element.append(plain && words.some(w => plain.includes(w)) ? make("mark", piece) : piece);
+  }
+}
+function open(index, line, play) {
+  const lecture = lectures[index], query = normalize($("query").value);
+  if (index !== current) {
+    current = index; active = -1;
+    $("title").textContent = lecture.title;
+    const facts = [lecture.date, clock(lecture.length)];
+    if (!lecture.audio) facts.push("no audio saved");
+    if (lecture.hidden >= 1000) facts.push(`${clock(lecture.hidden)} of repeated text hidden`);
+    $("about").textContent = facts.filter(Boolean).join(" · ");
+    player.pause(); player.hidden = !lecture.audio;
+    if (lecture.audio) player.src = lecture.audio; else player.removeAttribute("src");
+    rows = lecture.lines.map(([start, text], i) => {
+      const row = make("div"), time = make("button", clock(start)), body = make("span");
+      row.className = "line"; body.dataset.text = text; time.disabled = !lecture.audio;
+      time.setAttribute("aria-label", `Play from ${clock(start)}`);
+      row.onclick = () => { if (lecture.audio && !String(getSelection())) seek(start); };
+      row.append(time, body); return row;
+    });
+    $("text").replaceChildren(...(rows.length ? rows : [make("p", "This transcript has no usable text.")]));
+    $("text").scrollTop = 0;
+  }
+  const hits = new Set(query ? find(lecture, query).flatMap(n => [n, n + 1]) : []);
+  rows.forEach((row, i) => { const body = row.lastChild; body.replaceChildren(); highlighted(body, body.dataset.text, hits.has(i) ? query : ""); });
+  if (line !== undefined && rows[line]) { mark(line); rows[line].scrollIntoView({ block: "center" }); if (play && lecture.audio) seek(lecture.lines[line][0]); }
+}
+function seek(ms) {
+  const go = () => { player.currentTime = ms / 1000; player.play().catch(() => {}); };
+  if (player.readyState >= 1) go(); else { player.addEventListener("loadedmetadata", go, { once: true }); player.load(); }
+}
+function mark(line) { rows[active]?.classList.remove("now"); active = line; rows[active]?.classList.add("now"); }
+
+player.addEventListener("timeupdate", () => {
+  if (current < 0) return;
+  const lines = lectures[current].lines, now = player.currentTime * 1000 + 50;
+  let low = 0, high = lines.length;
+  while (low < high) { const mid = (low + high) >> 1; if (lines[mid][0] <= now) low = mid + 1; else high = mid; }
+  if (low - 1 !== active && low > 0) { mark(low - 1); if (!player.paused) rows[active].scrollIntoView({ block: "nearest" }); }
+});
+player.addEventListener("error", () => { if (current >= 0 && lectures[current].audio && !player.hidden) { player.hidden = true; $("about").textContent += " · this browser can't play the audio"; } });
+
+function list() {
+  const query = normalize($("query").value), items = []; let hits = 0, inLectures = 0;
+  const item = (index, line, title, detail) => {
+    const button = make("button"), small = make("small");
+    button.append(make("strong", title), small); highlighted(small, detail, query);
+    button.onclick = () => { open(index, line, line !== undefined); for (const b of $("list").children) b.removeAttribute("aria-current"); button.setAttribute("aria-current", "true"); };
+    items.push(button);
+  };
+  lectures.forEach((lecture, index) => {
+    if (!query) return item(index, undefined, lecture.title, [lecture.date, clock(lecture.length), lecture.audio ? "" : "no audio"].filter(Boolean).join(" · "));
+    const found = find(lecture, query); hits += found.length; inLectures += found.length > 0;
+    for (const n of found) if (items.length < MAX) item(index, n, `${lecture.title} · ${clock(lecture.lines[n][0])}`, lecture.lines.slice(Math.max(0, n - 1), n + 2).map(l => l[1]).join(" "));
+  });
+  $("count").textContent = query ? `${hits} ${hits === 1 ? "result" : "results"} in ${inLectures} ${inLectures === 1 ? "lecture" : "lectures"}${hits > MAX ? `, showing the first ${MAX}` : ""}` : `${lectures.length} ${lectures.length === 1 ? "lecture" : "lectures"}`;
+  if (!items.length) { const p = make("p", query ? "Nothing found. Try fewer words." : "No transcripts yet. Run ultransc first."); p.className = "empty"; items.push(p); }
+  $("list").replaceChildren(...items);
+}
+let wait; $("query").addEventListener("input", () => { clearTimeout(wait); wait = setTimeout(list, 120); });
+document.addEventListener("keydown", event => { if (event.key === "/" && event.target !== $("query")) { event.preventDefault(); $("query").focus(); } });
+list(); if (lectures.length) open(0);
+</script>
+</body>
+</html>
